@@ -42,7 +42,7 @@ public class MapController {
         this.objectMapper = objectMapper;
     }
 
-    // ── Cameras ──────────────────────────────────────────────────────────────
+
 
     @GetMapping("/cameras")
     public ResponseEntity<List<Camera>> getCameras(
@@ -103,7 +103,7 @@ public class MapController {
         return ResponseEntity.notFound().build();
     }
 
-    // ── Radios ───────────────────────────────────────────────────────────────
+
 
     @GetMapping("/radios")
     public ResponseEntity<List<Radio>> getRadios(
@@ -164,7 +164,7 @@ public class MapController {
         return ResponseEntity.notFound().build();
     }
 
-    // ── Fibers ───────────────────────────────────────────────────────────────
+
 
     @GetMapping("/fibers")
     public ResponseEntity<List<Fiber>> getFibers(

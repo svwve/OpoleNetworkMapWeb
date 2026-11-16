@@ -35,12 +35,12 @@ public class Fiber {
 
     @NotBlank
     @Pattern(regexp = "^#[0-9a-fA-F]{6}$")
-    private String color = "#0000FF"; // Default blue
+    private String color = "#0000FF";
     
     @NotNull
     @Min(1)
     @Max(12)
-    private Integer thickness = 3; // Default thickness
+    private Integer thickness = 3;
     
     @Column(name = "is_visible")
     private Boolean isVisible = true;

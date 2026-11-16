@@ -27,7 +27,7 @@ body {
     line-height: 1.5;
 }
 
-/* Backgrounds */
+
 .auth-bg {
     background: linear-gradient(135deg, #e0f2fe 0%, #bfdbfe 100%);
     display: flex;
@@ -42,7 +42,7 @@ body {
     min-height: 100vh;
 }
 
-/* Glassmorphism Panels */
+
 .glass-panel {
     background: var(--glass-bg);
     backdrop-filter: blur(10px);
@@ -52,7 +52,7 @@ body {
     border-radius: 12px;
 }
 
-/* Containers */
+
 .auth-container {
     width: 100%;
     max-width: 400px;
@@ -66,7 +66,7 @@ body {
     padding: 2rem;
 }
 
-/* Headers & Typography */
+
 .auth-header {
     text-align: center;
     margin-bottom: 2rem;
@@ -84,7 +84,7 @@ body {
     font-size: 0.9rem;
 }
 
-/* Forms */
+
 .form-group {
     margin-bottom: 1.25rem;
 }
@@ -130,7 +130,7 @@ select:focus {
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
-/* Buttons */
+
 button {
     cursor: pointer;
     border: none;
@@ -176,7 +176,7 @@ button.btn-sm {
     background-color: var(--success-hover);
 }
 
-/* Alerts */
+
 .alert {
     padding: 0.75rem;
     border-radius: 8px;
@@ -197,7 +197,7 @@ button.btn-sm {
     display: none !important;
 }
 
-/* Auth Switch */
+
 .auth-switch {
     text-align: center;
     margin-top: 1.5rem;
@@ -215,7 +215,7 @@ button.btn-sm {
     text-decoration: underline;
 }
 
-/* Navbar */
+
 .navbar {
     display: flex;
     justify-content: space-between;
@@ -237,7 +237,7 @@ button.btn-sm {
     gap: 1rem;
 }
 
-/* Dashboard Actions */
+
 .header-action {
     display: flex;
     justify-content: space-between;
@@ -262,7 +262,7 @@ button.btn-sm {
     font-size: 1.1rem;
 }
 
-/* Projects Grid */
+
 .projects-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -313,13 +313,13 @@ button.btn-sm {
     grid-column: 1 / -1;
 }
 
-/* Animations */
+
 @keyframes fadeIn {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* Role Badge */
+
 .role-badge {
     background: rgba(234,179,8,0.15);
     border: 1px solid rgba(234,179,8,0.4);
@@ -332,7 +332,7 @@ button.btn-sm {
     text-transform: uppercase;
 }
 
-/* Project card actions row */
+
 .project-card-actions {
     display: flex;
     gap: 8px;
@@ -370,7 +370,7 @@ button.btn-sm {
     transform: translateY(-1px);
 }
 
-/* Delete Confirmation Modal */
+
 .modal-overlay {
     position: fixed;
     inset: 0;

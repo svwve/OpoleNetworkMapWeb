@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .catch(error => console.error('Nie udało się sprawdzić sesji:', error));
     }
 
-    // ── Logowanie ─────────────────────────────────────────────────────────────
+
     if (loginForm) {
         loginForm.addEventListener('submit', (e) => {
             e.preventDefault();
@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ── Rejestracja ────────────────────────────────────────────────────────────
+
     const registerForm = document.getElementById('register-form');
     if (registerForm) {
         registerForm.addEventListener('submit', (e) => {
@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ── Przełączanie formularzy ────────────────────────────────────────────────
+
     const showRegisterBtn = document.getElementById('show-register');
     const showLoginBtn    = document.getElementById('show-login');
     if (showRegisterBtn && showLoginBtn) {
@@ -127,7 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ── Wylogowanie ───────────────────────────────────────────────────────────
+
     const logoutBtn = document.getElementById('logout-btn');
     if (logoutBtn) {
         logoutBtn.addEventListener('click', async () => {
@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ── Nowy projekt ──────────────────────────────────────────────────────────
+
     const newProjectBtn    = document.getElementById('new-project-btn');
     const newProjectForm   = document.getElementById('new-project-form');
     const cancelProjectBtn = document.getElementById('cancel-project-btn');
@@ -177,7 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ── Modal usuwania projektu ───────────────────────────────────────────────
+
     const deleteModal      = document.getElementById('delete-project-modal');
     const confirmDeleteBtn = document.getElementById('confirm-delete-project');
     const cancelDeleteBtn  = document.getElementById('cancel-delete-project');
@@ -197,7 +197,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pendingDeleteId = null;
         });
 
-        // Kliknięcie tła zamyka modal
+
         deleteModal.addEventListener('click', e => {
             if (e.target === deleteModal) {
                 deleteModal.classList.add('hidden');
@@ -230,7 +230,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+
 
 function setAuthView(view) {
     const loginForm = document.getElementById('login-form');
@@ -262,7 +262,7 @@ function showSuccess(msg) {
     document.getElementById('error-message').classList.add('hidden');
 }
 
-// ── Ładowanie projektów ────────────────────────────────────────────────────────
+
 
 window.loadProjects = function() {
     const container = document.getElementById('projects-container');

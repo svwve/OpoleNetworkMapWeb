@@ -1,14 +1,14 @@
-/**
- * map.js – kompletna logika mapy Opole Network Map
- * Obsługuje: kamery, światłowody, rysowanie, widoczność,
- * undo, usuwanie wierzchołków, okna dialogowe, uprawnienia ADMIN.
- */
 
-// ═══════════════════════════════════════════════════════════
-// 1. INICJALIZACJA
-// ═══════════════════════════════════════════════════════════
 
-// Sprawdzenie sesji
+
+
+
+
+
+
+
+
+
 let _username = '';
 let _role = '';
 let isAdmin = false;
@@ -18,10 +18,10 @@ const _projectIdRaw = projectParams.get('projectId') ?? projectParams.get('id');
 const requestedProjectId = _projectIdRaw === null ? null : Number(_projectIdRaw);
 let projectId = null;
 
-// Wyświetl info
+
 document.getElementById('project-name-display').textContent = 'Ładowanie projektu…';
 
-// Mapa Leaflet
+
 const BASE_STYLE_ZOOM = 13;
 const map = L.map('map', { preferCanvas: true }).setView([50.6667, 17.9222], BASE_STYLE_ZOOM);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -29,39 +29,39 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19
 }).addTo(map);
 
-// ═══════════════════════════════════════════════════════════
-// 2. STAN APLIKACJI
-// ═══════════════════════════════════════════════════════════
 
-// Kamery
-const cameras = {};          // id -> { data, marker, visible }
-const radios = {};           // id -> { data, marker, visible }
 
-// Światłowody
-const fibers = {};          // id -> { data, polyline, visible }
 
-// Tryby rysowania
-let activeMode = null;  // 'add-camera' | 'draw-fiber' | 'append-fiber' | 'select-fiber' | 'select-fiber-end' | 'vertex-delete'
-let activeFiberId = null;  // ID aktualnie zaznaczonego światłowodu (do edycji / dorysowywania)
-let fiberDrawPoints = [];    // Punkty aktualnie rysowanej trasy
-let fiberDrawLine = null;  // Podgląd rysowanej linii
+
+
+const cameras = {};
+const radios = {};
+
+
+const fibers = {};
+
+
+let activeMode = null;
+let activeFiberId = null;
+let fiberDrawPoints = [];
+let fiberDrawLine = null;
 let fiberAppendOriginalPointCount = 0;
 let fiberAppendFromStart = false;
 let fiberAppendEndpointMarkers = [];
 let isSavingFiber = false;
-let fiberUndoStack = {};    // id -> [ [points...], [points...], ... ]
+let fiberUndoStack = {};
 
-// Dialog – stan
-let cameraDialogMode = 'add'; // 'add' | 'edit'
+
+let cameraDialogMode = 'add';
 let dialogDeviceType = 'camera';
 let pendingCameraLatLng = null;
 let editingDeviceId = null;
 let pendingCameraBase64 = null;
 let existingCameraBase64 = null;
 
-// ═══════════════════════════════════════════════════════════
-// 3. UTILITIES
-// ═══════════════════════════════════════════════════════════
+
+
+
 
 function setStatus(msg, duration = 3000) {
     const bar = document.getElementById('status-bar');
@@ -85,7 +85,7 @@ async function ensureResponseOk(response, action) {
         const errorBody = JSON.parse(body);
         details = errorBody.error || errorBody.message || body;
     } catch {
-        // Keep the original response body when it is not JSON.
+
     }
     throw new Error(`${action}: HTTP ${response.status}${details ? ` — ${details.slice(0, 300)}` : ''}`);
 }
@@ -199,15 +199,15 @@ function updateFiberDrawingControls() {
         : addedPoints < 1 || isSavingFiber;
 }
 
-/** Zapisz punkt cofania dla światłowodu */
+
 function pushUndo(fiberId, points) {
     if (!fiberUndoStack[fiberId]) fiberUndoStack[fiberId] = [];
     fiberUndoStack[fiberId].push(JSON.parse(JSON.stringify(points)));
 }
 
-// ═══════════════════════════════════════════════════════════
-// 4. ŁADOWANIE DANYCH Z BAZY
-// ═══════════════════════════════════════════════════════════
+
+
+
 
 async function loadProjectDataFromDatabase() {
     try {
@@ -318,9 +318,9 @@ async function loadProjectDataFromDatabase() {
     }
 }
 
-// ═══════════════════════════════════════════════════════════
-// 5. KAMERY – logika
-// ═══════════════════════════════════════════════════════════
+
+
+
 
 function getDeviceIconSize() {
     const zoomOutScale = Math.sqrt(map.getZoomScale(BASE_STYLE_ZOOM, map.getZoom()));
@@ -517,7 +517,7 @@ async function persistDeviceVisibility(type, id, previousVisible) {
     }
 }
 
-// ── Tryb dodawania kamery ──────────────────────────────────
+
 
 function handleAddCamera() {
     handleAddDevice('camera');
@@ -538,7 +538,7 @@ function handleAddDevice(type) {
     document.getElementById(`btn-add-${type}`).classList.add('active');
 }
 
-// ── Dialog szczegółów kamery ───────────────────────────────
+
 
 function openCameraDetailsDialog(mode, latlng, id) {
     openDeviceDetailsDialog(mode, 'camera', latlng, id);
@@ -577,7 +577,7 @@ function openDeviceDetailsDialog(mode, type, latlng, id) {
     photoPlaceholder.innerHTML = '<i class="fa-solid fa-image" style="font-size:1.5rem;margin-bottom:6px;"></i><br>Brak zdjęcia';
     photoClearButton.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i> Usuń zdjęcie';
 
-    // Reset photo
+
     preview.classList.add('hidden');
     preview.src = '';
     placeholder.classList.remove('hidden');
@@ -728,9 +728,9 @@ async function deleteDevice(type, id) {
     }
 }
 
-// ═══════════════════════════════════════════════════════════
-// 6. ŚWIATŁOWODY – logika
-// ═══════════════════════════════════════════════════════════
+
+
+
 
 function parsePoints(pathJson) {
     let parsed;
@@ -798,7 +798,7 @@ function addFiberToMap(data, render = true) {
         }
     });
 
-    // Podświetlanie przy hover
+
     polyline.on('mouseover', () => highlightFiber(data.id));
     polyline.on('mouseout', () => {
         document.querySelectorAll('#fibers-list .element-item').forEach(el => el.classList.remove('highlighted'));
@@ -827,7 +827,7 @@ function getFiberStrokeWeight(thickness) {
     const requestedThickness = Number(thickness) || 3;
     const currentZoom = map.getZoom();
 
-    // Opcjonalnie: zmniejszaj grubość linii, gdy użytkownik bardzo oddali mapę (np. zoom poniżej 13)
+
     if (currentZoom < 12) {
         return Math.max(1, requestedThickness - 2);
     }
@@ -996,7 +996,7 @@ async function persistFiberVisibility(id, previousVisible) {
     }
 }
 
-// ── Rysowanie nowego światłowodu ───────────────────────────
+
 
 function handleAddFiber() {
     if (!isAdmin) return;
@@ -1105,7 +1105,7 @@ async function finishFiberDrawing() {
     }
 }
 
-// ── Dorysowywanie od wybranego końca ────────────────────────
+
 
 function handleAppendFromEnd() {
     if (!isAdmin) return;
@@ -1232,9 +1232,9 @@ async function finishAppendFiber() {
 }
 
 function handleFiberSelected(id) {
-    // Wywoływane po kliknięciu na światłowód w trybie select-fiber
+
     if (activeMode === 'select-fiber') {
-        // Sprawdź jaka akcja czeka
+
         const pendingAction = document.querySelector('.tool-btn.active')?.id;
         if (pendingAction === 'btn-append-fiber') {
             enableFiberEndPointsSelection(id);
@@ -1247,7 +1247,7 @@ function handleFiberSelected(id) {
     }
 }
 
-// ── Undo ───────────────────────────────────────────────────
+
 
 async function undoLastFiberChange(id) {
     if (!id) { setStatus('Zaznacz światłowód aby cofnąć', 2000); return; }
@@ -1278,7 +1278,7 @@ async function undoLastFiberChange(id) {
     }
 }
 
-// ── Usuwanie wierzchołków ──────────────────────────────────
+
 
 let vertexMarkers = [];
 
@@ -1312,7 +1312,7 @@ function enableVertexDeletion(id) {
 
     setStatus('Kliknij wierzchołek, aby go usunąć. Naciśnij Escape, aby zakończyć.', 0);
 
-    // Narysuj wierzchołki jako okręgi
+
     vertexMarkers.forEach(m => map.removeLayer(m));
     vertexMarkers = [];
 
@@ -1345,7 +1345,7 @@ async function removeFiberVertex(fiberId, vertexIndex) {
         const updated = await res.json();
         fb.data = updated;
         refreshFiberPolyline(fiberId);
-        // Odśwież wierzchołki
+
         enableVertexDeletion(fiberId);
         setStatus('Usunięto wierzchołek', 2000);
     } catch (e) {
@@ -1361,9 +1361,9 @@ function clearVertexMarkers() {
     vertexMarkers = [];
 }
 
-// ═══════════════════════════════════════════════════════════
-// 7. DIALOG EDYCJI ŚWIATŁOWODU
-// ═══════════════════════════════════════════════════════════
+
+
+
 
 let editingFiberId = null;
 
@@ -1464,9 +1464,9 @@ function updateFiberToolStates() {
     document.getElementById('btn-edit-fiber').disabled = !hasFibers;
 }
 
-// ═══════════════════════════════════════════════════════════
-// 8. OBSŁUGA KLIKNIĘĆ NA MAPIE
-// ═══════════════════════════════════════════════════════════
+
+
+
 
 map.on('click', function (e) {
     if (activeMode === 'add-camera') {
@@ -1493,7 +1493,7 @@ map.on('dblclick', function (e) {
     }
 });
 
-// Escape – wyjście z trybu
+
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
         if (activeMode === 'vertex-delete') clearVertexMarkers();
@@ -1501,23 +1501,23 @@ document.addEventListener('keydown', e => {
     }
 });
 
-// ═══════════════════════════════════════════════════════════
-// 9. PODPIĘCIE PRZYCISKÓW
-// ═══════════════════════════════════════════════════════════
 
-// Sidebar toggle
+
+
+
+
 document.getElementById('sidebar-toggle').addEventListener('click', () => {
     document.getElementById('sidebar').classList.toggle('collapsed');
     map.invalidateSize();
 });
 
-// Odśwież mapę
+
 document.getElementById('refresh-btn').addEventListener('click', () => {
     map.invalidateSize();
     setStatus('Mapa odświeżona', 2000);
 });
 
-// Zakładki
+
 document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -1534,7 +1534,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     });
 });
 
-// ── Kamery ────────────────────────────────────────────────
+
 document.getElementById('btn-add-camera').addEventListener('click', handleAddCamera);
 document.getElementById('btn-add-radio').addEventListener('click', handleAddRadio);
 document.getElementById('show-all-cameras').addEventListener('click', showAllCameras);
@@ -1542,13 +1542,13 @@ document.getElementById('hide-all-cameras').addEventListener('click', hideAllCam
 document.getElementById('show-all-radios').addEventListener('click', showAllRadios);
 document.getElementById('hide-all-radios').addEventListener('click', hideAllRadios);
 
-// Dialog kamery
+
 document.getElementById('close-camera-dialog').addEventListener('click', closeCameraDialog);
 document.getElementById('close-camera-dialog-2').addEventListener('click', closeCameraDialog);
 document.getElementById('cam-save-btn').addEventListener('click', saveCameraDialog);
 document.getElementById('cam-delete-btn').addEventListener('click', () => deleteCamera(editingDeviceId));
 
-// Zdjęcie
+
 document.getElementById('cam-photo-input').addEventListener('change', e => {
     const file = e.target.files[0];
     if (!file) return;
@@ -1577,7 +1577,7 @@ document.getElementById('cam-photo-clear').addEventListener('click', () => {
     document.getElementById('cam-photo-input').value = '';
 });
 
-// ── Światłowody ───────────────────────────────────────────
+
 document.getElementById('btn-add-fiber').addEventListener('click', handleAddFiber);
 document.getElementById('btn-append-fiber').addEventListener('click', handleAppendFromEnd);
 document.getElementById('btn-finish-fiber-drawing').addEventListener('click', () => {
@@ -1596,7 +1596,7 @@ document.getElementById('fiber-draw-name').addEventListener('keydown', event => 
 });
 document.getElementById('btn-vertex-delete').addEventListener('click', handleEnableVertexDeletion);
 document.getElementById('btn-undo-fiber').addEventListener('click', () => {
-    // Cofnij dla ostatnio edytowanego lub zaznaczonego
+
     const id = activeFiberId || editingFiberId;
     undoLastFiberChange(id);
 });
@@ -1604,26 +1604,26 @@ document.getElementById('btn-edit-fiber').addEventListener('click', () => {
     if (editingFiberId || activeFiberId) {
         openFiberDialog(editingFiberId || activeFiberId);
     } else {
-        // Tryb wyboru
+
         exitMode();
         activeMode = 'select-fiber';
         document.getElementById('fiber-select-overlay').classList.remove('hidden');
         document.getElementById('fiber-select-msg').textContent = 'Kliknij na światłowód, aby edytować parametry';
         document.getElementById('btn-edit-fiber').classList.add('active');
-        // Override handleFiberSelected dla tego trybu
+
     }
 });
 
 document.getElementById('show-all-fibers').addEventListener('click', showAllFibers);
 document.getElementById('hide-all-fibers').addEventListener('click', hideAllFibers);
 
-// Dialog światłowodu
+
 document.getElementById('close-fiber-dialog').addEventListener('click', closeFiberDialog);
 document.getElementById('close-fiber-dialog-2').addEventListener('click', closeFiberDialog);
 document.getElementById('fiber-save-btn').addEventListener('click', editFiberData);
 document.getElementById('fiber-delete-btn').addEventListener('click', () => deleteFiber(editingFiberId));
 
-// Sync kolor HEX <-> color picker
+
 document.getElementById('fiber-color-picker').addEventListener('input', e => {
     document.getElementById('fiber-color').value = e.target.value;
 });
@@ -1634,19 +1634,19 @@ document.getElementById('fiber-color').addEventListener('input', e => {
     }
 });
 
-// Anuluj wybór światłowodu
+
 document.getElementById('cancel-fiber-select').addEventListener('click', exitMode);
 
-// (handleFiberSelected jest zdefiniowane wcześniej i obsługuje wszystkie tryby)
 
-// ═══════════════════════════════════════════════════════════
-// 10. SYNCHRONIZACJA LISTY (syncElements – JavaBridge compat)
-// ═══════════════════════════════════════════════════════════
 
-/**
- * syncElements – publiczne API do synchronizacji elementów
- * (może być wywołane przez zewnętrzny kod lub JavaBridge)
- */
+
+
+
+
+
+
+
+
 window.syncElements = function (type, dataArray) {
     if (!Array.isArray(dataArray)) {
         console.error('Pominięto synchronizację mapy: oczekiwano tablicy elementów.');
@@ -1732,8 +1732,8 @@ window.syncElements = function (type, dataArray) {
     }
 };
 
-// ═══════════════════════════════════════════════════════════
-// 11. START
-// ═══════════════════════════════════════════════════════════
+
+
+
 loadProjectDataFromDatabase();
 updateFiberToolStates();

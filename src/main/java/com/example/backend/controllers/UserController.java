@@ -26,7 +26,7 @@ public class UserController {
 
     @GetMapping
     public ResponseEntity<List<Map<String, Object>>> getAllUsers() {
-        // Return users without password hashes
+
         List<Map<String, Object>> users = userService.getAllUsers().stream()
             .map(user -> {
                 Map<String, Object> map = new java.util.HashMap<>();

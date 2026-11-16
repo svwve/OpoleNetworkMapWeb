@@ -2,13 +2,13 @@ name: Build JavaFX App
 
 on:
   push:
-    branches: [ "main", "master" ] # Skrypt uruchomi się po wypchnięciu kodu na główną gałąź
+    branches: [ "main", "master" ]
 
 jobs:
   build:
     strategy:
       matrix:
-        # Definiujemy systemy, na których GitHub ma zbudować aplikację
+
         os: [ubuntu-latest, windows-latest, macos-latest]
     
     runs-on: ${{ matrix.os }}
@@ -28,7 +28,7 @@ jobs:
 
       - name: Run jpackage to create native installer
         run: |
-          # Automatycznie wykrywa system i buduje odpowiednią paczkę
+
           jpackage --type app-image --name OpoleNetworkMap --input target --main-jar OpoleNetworkMap-1.0-SNAPSHOT.jar --main-class com.example.backend.Launcher
           
       - name: Upload Artifacts

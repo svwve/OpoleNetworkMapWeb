@@ -1,8 +1,8 @@
-/* =========================================================
-   map.css – style specyficzne dla widoku mapy
-   ========================================================= */
 
-/* Layout */
+
+
+
+
 .map-body {
     margin: 0;
     padding: 0;
@@ -14,7 +14,7 @@
     background: #0f172a;
 }
 
-/* Topbar */
+
 .map-topbar {
     display: flex;
     justify-content: space-between;
@@ -49,14 +49,14 @@
     color: #94a3b8;
 }
 
-/* Main layout */
+
 .map-layout {
     display: flex;
     flex: 1;
     overflow: hidden;
 }
 
-/* Sidebar */
+
 .sidebar {
     width: 280px;
     flex-shrink: 0;
@@ -140,7 +140,7 @@
     gap: 4px;
 }
 
-/* Tool buttons */
+
 .tool-btn {
     width: 100%;
     padding: 8px 12px;
@@ -246,7 +246,7 @@
     border-color: #22c55e;
 }
 
-/* Element list */
+
 .element-list {
     display: flex;
     flex-direction: column;
@@ -322,13 +322,13 @@
     color: #334155;
 }
 
-/* Map */
+
 #map {
     flex: 1;
     z-index: 1;
 }
 
-/* Status bar */
+
 .status-bar {
     position: fixed;
     bottom: 16px;
@@ -354,7 +354,7 @@
     to   { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 
-/* Icon buttons */
+
 .icon-btn {
     background: none;
     border: 1px solid rgba(255,255,255,0.1);
@@ -373,7 +373,7 @@
     color: #e2e8f0;
 }
 
-/* Dialogs */
+
 .dialog-overlay {
     position: fixed;
     inset: 0;
@@ -473,7 +473,7 @@
     min-height: 70px;
 }
 
-/* Color row */
+
 .color-row {
     display: flex;
     gap: 8px;
@@ -494,7 +494,7 @@
     flex: 1;
 }
 
-/* Photo area */
+
 .photo-area {
     display: flex;
     flex-direction: column;
@@ -530,7 +530,7 @@
     color: #64748b;
 }
 
-/* Buttons in dialog */
+
 .dialog .btn-primary {
     background: #2563eb;
     color: #fff;
@@ -596,7 +596,7 @@
     background: rgba(239,68,68,0.1);
 }
 
-/* Fiber select overlay */
+
 #fiber-select-overlay {
     bottom: 16px;
     left: 50%;
@@ -613,14 +613,14 @@
     font-weight: 500;
 }
 
-/* Map cursor states */
+
 .map-cursor-crosshair #map { cursor: crosshair !important; }
 .map-cursor-cell #map { cursor: cell !important; }
 
-/* Admin elements visibility */
+
 .admin-only.hidden { display: none !important; }
 
-/* Leaflet camera icon */
+
 .camera-icon-div {
     background: #2563eb;
     border: 2px solid #fff;
@@ -649,7 +649,7 @@
     border-radius: 6px;
 }
 
-/* Fiber draw point */
+
 .fiber-draw-hint {
     position: fixed;
     bottom: 16px;
