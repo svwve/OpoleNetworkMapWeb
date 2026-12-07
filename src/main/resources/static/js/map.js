@@ -15,10 +15,13 @@ const BASE_STYLE_ZOOM = 13;
 const DEFAULT_DEVICE_ICON_SIZE = 26;
 const MIN_DEVICE_ICON_SIZE = 12;
 const MAX_DEVICE_ICON_SIZE = 64;
-const map = L.map('map', { preferCanvas: true }).setView([50.6667, 17.9222], BASE_STYLE_ZOOM);
+const MAX_MAP_ZOOM = 22;
+const map = L.map('map', { preferCanvas: true, maxZoom: MAX_MAP_ZOOM })
+    .setView([50.6667, 17.9222], BASE_STYLE_ZOOM);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap contributors',
-    maxZoom: 19
+    maxNativeZoom: 19,
+    maxZoom: MAX_MAP_ZOOM
 }).addTo(map);
 
 
@@ -323,7 +326,8 @@ function normalizeDeviceIconSize(value) {
 
 function getDeviceIconSize(baseSize = DEFAULT_DEVICE_ICON_SIZE) {
     const zoomOutScale = Math.sqrt(map.getZoomScale(BASE_STYLE_ZOOM, map.getZoom()));
-    return Math.round(Math.max(MIN_DEVICE_ICON_SIZE, Math.min(MAX_DEVICE_ICON_SIZE, baseSize * zoomOutScale)));
+    const scale = zoomOutScale >= 1 ? zoomOutScale : Math.min(2, 1 / zoomOutScale);
+    return Math.round(Math.max(MIN_DEVICE_ICON_SIZE, Math.min(MAX_DEVICE_ICON_SIZE, baseSize * scale)));
 }
 
 
@@ -624,7 +628,8 @@ function openDeviceDetailsDialog(mode, type, latlng, id) {
     descIn.disabled = sizeOnly;
     photoInput.disabled = sizeOnly;
     document.getElementById('cam-photo-clear').disabled = sizeOnly;
-    photoGroup.classList.toggle('hidden', sizeOnly);
+    photoGroup.classList.remove('hidden');
+    photoGroup.querySelector('.photo-buttons').classList.toggle('hidden', sizeOnly);
     saveButton.innerHTML = sizeOnly
         ? '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz rozmiar'
         : '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz';
@@ -641,6 +646,31 @@ function closeCameraDialog() {
     pendingCameraBase64 = null;
     existingCameraBase64 = null;
     editingDeviceId = null;
+}
+
+let photoLightboxReturnFocus = null;
+
+function openPhotoLightbox() {
+    const preview = document.getElementById('cam-photo-preview');
+    if (!preview.src || preview.classList.contains('hidden')) return;
+
+    const lightbox = document.getElementById('photo-lightbox');
+    const image = document.getElementById('photo-lightbox-image');
+    image.src = preview.src;
+    image.alt = preview.alt;
+    photoLightboxReturnFocus = preview;
+    lightbox.classList.remove('hidden');
+    document.getElementById('photo-lightbox-close').focus();
+}
+
+function closePhotoLightbox() {
+    const lightbox = document.getElementById('photo-lightbox');
+    if (lightbox.classList.contains('hidden')) return;
+
+    lightbox.classList.add('hidden');
+    document.getElementById('photo-lightbox-image').src = '';
+    if (photoLightboxReturnFocus?.isConnected) photoLightboxReturnFocus.focus();
+    photoLightboxReturnFocus = null;
 }
 
 async function saveCameraDialog() {
@@ -1590,6 +1620,18 @@ map.on('dblclick', function (e) {
 
 
 document.addEventListener('keydown', e => {
+    const lightbox = document.getElementById('photo-lightbox');
+    if (!lightbox.classList.contains('hidden')) {
+        if (e.key === 'Escape') {
+            closePhotoLightbox();
+            return;
+        }
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            document.getElementById('photo-lightbox-close').focus();
+        }
+        return;
+    }
     if (e.key === 'Escape') {
         if (activeMode === 'vertex-delete') clearVertexMarkers();
         exitMode();
@@ -1642,6 +1684,18 @@ document.getElementById('close-camera-dialog').addEventListener('click', closeCa
 document.getElementById('close-camera-dialog-2').addEventListener('click', closeCameraDialog);
 document.getElementById('cam-save-btn').addEventListener('click', saveCameraDialog);
 document.getElementById('cam-delete-btn').addEventListener('click', () => deleteCamera(editingDeviceId));
+const photoPreview = document.getElementById('cam-photo-preview');
+photoPreview.addEventListener('click', openPhotoLightbox);
+photoPreview.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openPhotoLightbox();
+    }
+});
+document.getElementById('photo-lightbox-close').addEventListener('click', closePhotoLightbox);
+document.getElementById('photo-lightbox').addEventListener('click', event => {
+    if (event.target === event.currentTarget) closePhotoLightbox();
+});
 document.getElementById('device-size').addEventListener('input', event => {
     document.getElementById('device-size-value').textContent = `${event.target.value} px`;
 });

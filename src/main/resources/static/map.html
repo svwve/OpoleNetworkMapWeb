@@ -177,7 +177,8 @@
                 <div class="form-group">
                     <label id="device-photo-label">Zdjęcie kamery</label>
                     <div class="photo-area">
-                        <img id="cam-photo-preview" class="photo-preview hidden" alt="Podgląd zdjęcia kamery">
+                        <img id="cam-photo-preview" class="photo-preview hidden" alt="Podgląd zdjęcia kamery"
+                            tabindex="0" role="button" aria-haspopup="dialog">
                         <div id="cam-photo-placeholder" class="photo-placeholder">
                             <i class="fa-solid fa-image" style="font-size:1.5rem;margin-bottom:6px;"></i><br>Brak
                             zdjęcia
@@ -212,6 +213,15 @@
                 </button>
             </div>
         </div>
+    </div>
+
+    <div id="photo-lightbox" class="photo-lightbox hidden" role="dialog" aria-modal="true"
+        aria-label="Powiększone zdjęcie" tabindex="-1">
+        <button id="photo-lightbox-close" class="photo-lightbox-close" type="button"
+            aria-label="Zamknij powiększone zdjęcie">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+        <img id="photo-lightbox-image" class="photo-lightbox-image" alt="">
     </div>
 
 
