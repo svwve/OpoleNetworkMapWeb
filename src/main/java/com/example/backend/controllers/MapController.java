@@ -73,6 +73,7 @@ public class MapController {
         camera.setDescription(request.description());
         camera.setPhotoBase64(request.photoBase64());
         camera.setIsVisible(request.isVisible() == null || request.isVisible());
+        if (request.iconSize() != null) camera.setIconSize(request.iconSize());
         return ResponseEntity.ok(cameraRepository.save(camera));
     }
 
@@ -90,6 +91,16 @@ public class MapController {
             camera.setPhotoBase64(request.photoBase64());
             camera.setProjectId(request.projectId());
             camera.setIsVisible(request.isVisible() == null || request.isVisible());
+            if (request.iconSize() != null) camera.setIconSize(request.iconSize());
+            return ResponseEntity.ok(cameraRepository.save(camera));
+        }).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PatchMapping("/cameras/{id}/icon-size")
+    public ResponseEntity<?> updateCameraIconSize(@PathVariable @Positive Long id,
+                                                   @Valid @RequestBody DeviceIconSizeRequest request) {
+        return cameraRepository.findById(id).map(camera -> {
+            camera.setIconSize(request.iconSize());
             return ResponseEntity.ok(cameraRepository.save(camera));
         }).orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -134,6 +145,7 @@ public class MapController {
         radio.setDescription(request.description());
         radio.setPhotoBase64(request.photoBase64());
         radio.setIsVisible(request.isVisible() == null || request.isVisible());
+        if (request.iconSize() != null) radio.setIconSize(request.iconSize());
         return ResponseEntity.ok(radioRepository.save(radio));
     }
 
@@ -151,6 +163,16 @@ public class MapController {
             radio.setPhotoBase64(request.photoBase64());
             radio.setProjectId(request.projectId());
             radio.setIsVisible(request.isVisible() == null || request.isVisible());
+            if (request.iconSize() != null) radio.setIconSize(request.iconSize());
+            return ResponseEntity.ok(radioRepository.save(radio));
+        }).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PatchMapping("/radios/{id}/icon-size")
+    public ResponseEntity<?> updateRadioIconSize(@PathVariable @Positive Long id,
+                                                  @Valid @RequestBody DeviceIconSizeRequest request) {
+        return radioRepository.findById(id).map(radio -> {
+            radio.setIconSize(request.iconSize());
             return ResponseEntity.ok(radioRepository.save(radio));
         }).orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -220,6 +242,15 @@ public class MapController {
             fiber.setThickness(request.thickness());
             fiber.setProjectId(request.projectId());
             fiber.setIsVisible(request.isVisible() == null || request.isVisible());
+            return ResponseEntity.ok(fiberRepository.save(fiber));
+        }).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PatchMapping("/fibers/{id}/thickness")
+    public ResponseEntity<?> updateFiberThickness(@PathVariable @Positive Long id,
+                                                   @Valid @RequestBody FiberThicknessRequest request) {
+        return fiberRepository.findById(id).map(fiber -> {
+            fiber.setThickness(request.thickness());
             return ResponseEntity.ok(fiberRepository.save(fiber));
         }).orElseGet(() -> ResponseEntity.notFound().build());
     }

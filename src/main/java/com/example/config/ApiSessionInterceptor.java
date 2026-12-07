@@ -62,6 +62,10 @@ public class ApiSessionInterceptor implements HandlerInterceptor {
         boolean logout = "POST".equals(request.getMethod()) && "/api/auth/logout".equals(path);
         boolean changeOwnPassword = "POST".equals(request.getMethod())
                 && "/api/auth/change-password".equals(path);
+        boolean editFiberThickness = "PATCH".equals(request.getMethod())
+                && path.matches("/api/map/fibers/[1-9][0-9]*/thickness");
+        boolean editDeviceIconSize = "PATCH".equals(request.getMethod())
+                && path.matches("/api/map/(cameras|radios)/[1-9][0-9]*/icon-size");
         boolean admin = "ADMIN".equals(session.getAttribute("role"));
         if ("/admin.html".equals(path) && !admin) {
             response.sendRedirect(request.getContextPath() + "/projects.html");
@@ -82,7 +86,7 @@ public class ApiSessionInterceptor implements HandlerInterceptor {
             return false;
         }
         if (isMutation(request.getMethod()) && !logout && !changeOwnPassword
-                && !initializeProject && !admin) {
+                && !initializeProject && !editFiberThickness && !editDeviceIconSize && !admin) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN, "Ta operacja wymaga uprawnień administratora.");
             return false;
         }

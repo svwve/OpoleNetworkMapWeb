@@ -9,6 +9,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 
 @Entity
 @Table(name = "cameras")
@@ -50,6 +52,12 @@ public class Camera {
     
     @Column(name = "is_visible")
     private Boolean isVisible = true;
+
+    @NotNull
+    @Min(12)
+    @Max(64)
+    @Column(name = "icon_size", nullable = false)
+    private Integer iconSize = 26;
 
     public Camera() {
     }
@@ -118,5 +126,13 @@ public class Camera {
     @JsonProperty("isVisible")
     public void setIsVisible(Boolean visible) {
         isVisible = visible;
+    }
+
+    public Integer getIconSize() {
+        return iconSize;
+    }
+
+    public void setIconSize(Integer iconSize) {
+        this.iconSize = iconSize;
     }
 }

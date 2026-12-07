@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 
 public record CameraRequest(
         @NotNull @Positive Long projectId,
@@ -17,5 +19,6 @@ public record CameraRequest(
         String photoBase64,
         @NotNull @DecimalMin("-90.0") @DecimalMax("90.0") Double lat,
         @NotNull @DecimalMin("-180.0") @DecimalMax("180.0") Double lng,
-        Boolean isVisible) {
+        Boolean isVisible,
+        @Min(12) @Max(64) Integer iconSize) {
 }

@@ -462,6 +462,29 @@
     transition: border-color 0.2s;
 }
 
+.dialog input[type="range"] {
+    flex: 1;
+    accent-color: #3b82f6;
+}
+
+.size-control {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.size-control output {
+    min-width: 46px;
+    color: #cbd5e1;
+    font-size: 0.85rem;
+    text-align: right;
+}
+
+.dialog input:disabled,
+.dialog textarea:disabled {
+    opacity: 0.6;
+}
+
 .dialog input:focus,
 .dialog textarea:focus {
     outline: none;
@@ -661,4 +684,29 @@
     font-size: 0.78rem;
     z-index: 1500;
     border: 1px solid rgba(255,255,255,0.08);
+}
+
+.fiber-popup-control {
+    min-width: 180px;
+    margin-top: 8px;
+}
+
+.fiber-popup-control label {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.fiber-popup-control input[type="range"] {
+    width: 100%;
+    accent-color: #2563eb;
+}
+
+.fiber-popup-edit {
+    margin-top: 8px;
+    padding: 5px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background: #f8fafc;
+    color: #1e293b;
+    cursor: pointer;
 }

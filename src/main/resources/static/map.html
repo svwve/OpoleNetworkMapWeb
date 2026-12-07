@@ -168,6 +168,13 @@
                     <textarea id="cam-desc" rows="3" maxlength="2000" placeholder="Opis / lokalizacja..."></textarea>
                 </div>
                 <div class="form-group">
+                    <label id="device-size-label" for="device-size">Rozmiar ikony (px)</label>
+                    <div class="size-control">
+                        <input id="device-size" type="range" min="12" max="64" step="1" value="26">
+                        <output id="device-size-value" for="device-size">26 px</output>
+                    </div>
+                </div>
+                <div class="form-group">
                     <label id="device-photo-label">Zdjęcie kamery</label>
                     <div class="photo-area">
                         <img id="cam-photo-preview" class="photo-preview hidden" alt="Podgląd zdjęcia kamery">
@@ -229,7 +236,7 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="fiber-thickness">Grubość (px przy zoomie 13)</label>
+                    <label for="fiber-thickness">Grubość linii (px)</label>
                     <input type="number" id="fiber-thickness" value="3" min="1" max="12">
                 </div>
             </div>

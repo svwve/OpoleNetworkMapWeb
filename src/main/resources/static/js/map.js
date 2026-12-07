@@ -1,14 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
 let _username = '';
 let _role = '';
 let isAdmin = false;
@@ -23,6 +12,9 @@ document.getElementById('project-name-display').textContent = 'Ładowanie projek
 
 
 const BASE_STYLE_ZOOM = 13;
+const DEFAULT_DEVICE_ICON_SIZE = 26;
+const MIN_DEVICE_ICON_SIZE = 12;
+const MAX_DEVICE_ICON_SIZE = 64;
 const map = L.map('map', { preferCanvas: true }).setView([50.6667, 17.9222], BASE_STYLE_ZOOM);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap contributors',
@@ -322,13 +314,21 @@ async function loadProjectDataFromDatabase() {
 
 
 
-function getDeviceIconSize() {
-    const zoomOutScale = Math.sqrt(map.getZoomScale(BASE_STYLE_ZOOM, map.getZoom()));
-    return Math.round(Math.max(12, Math.min(20, 13 * zoomOutScale)));
+function normalizeDeviceIconSize(value) {
+    const size = Number(value);
+    return Number.isInteger(size) && size >= MIN_DEVICE_ICON_SIZE && size <= MAX_DEVICE_ICON_SIZE
+        ? size
+        : DEFAULT_DEVICE_ICON_SIZE;
 }
 
-function createDeviceIcon(type, visible = true) {
-    const size = getDeviceIconSize();
+function getDeviceIconSize(baseSize = DEFAULT_DEVICE_ICON_SIZE) {
+    const zoomOutScale = Math.sqrt(map.getZoomScale(BASE_STYLE_ZOOM, map.getZoom()));
+    return Math.round(Math.max(MIN_DEVICE_ICON_SIZE, Math.min(MAX_DEVICE_ICON_SIZE, baseSize * zoomOutScale)));
+}
+
+
+function createDeviceIcon(type, visible = true, baseSize = DEFAULT_DEVICE_ICON_SIZE) {
+    const size = getDeviceIconSize(normalizeDeviceIconSize(baseSize));
     const icon = type === 'radio' ? 'fa-tower-broadcast' : 'fa-camera';
     const deviceClass = type === 'radio' ? 'radio-icon-div' : '';
     return L.divIcon({
@@ -338,10 +338,6 @@ function createDeviceIcon(type, visible = true) {
         iconAnchor: [size / 2, size / 2],
         popupAnchor: [0, -Math.round(size * 0.57)]
     });
-}
-
-function createCameraIcon(visible = true) {
-    return createDeviceIcon('camera', visible);
 }
 
 function addCameraToMap(data, render = true) {
@@ -362,15 +358,16 @@ function addDeviceToMap(type, data, render = true) {
 
     data.lat = coordinates.lat;
     data.lng = coordinates.lng;
+    data.iconSize = normalizeDeviceIconSize(data.iconSize);
     const visible = data.isVisible !== false;
     const collection = type === 'radio' ? radios : cameras;
     const marker = L.marker([coordinates.lat, coordinates.lng], {
-        icon: createDeviceIcon(type, visible)
+        icon: createDeviceIcon(type, visible, data.iconSize)
     }).addTo(map);
 
     marker.on('click', () => openDeviceDetailsDialog('edit', type, null, data.id));
 
-    collection[data.id] = { data, marker, visible, iconSize: getDeviceIconSize() };
+    collection[data.id] = { data, marker, visible, renderedIconSize: getDeviceIconSize(data.iconSize) };
     if (render) renderDeviceList(type);
     return true;
 }
@@ -461,7 +458,8 @@ function toggleDeviceVisibility(type, id) {
     const previousVisible = device.visible;
     device.visible = !device.visible;
     device.data.isVisible = device.visible;
-    device.marker.setIcon(createDeviceIcon(type, device.visible));
+    device.marker.setIcon(createDeviceIcon(type, device.visible, device.data.iconSize));
+    device.renderedIconSize = getDeviceIconSize(device.data.iconSize);
     renderDeviceList(type);
     if (isAdmin) persistDeviceVisibility(type, id, previousVisible);
 }
@@ -488,7 +486,8 @@ function setAllDevicesVisible(type, visible) {
         const previousVisible = device.visible;
         device.visible = visible;
         device.data.isVisible = visible;
-        device.marker.setIcon(createDeviceIcon(type, visible));
+        device.marker.setIcon(createDeviceIcon(type, visible, device.data.iconSize));
+        device.renderedIconSize = getDeviceIconSize(device.data.iconSize);
         if (isAdmin && previousVisible !== visible) persistDeviceVisibility(type, id, previousVisible);
     });
     renderDeviceList(type);
@@ -511,7 +510,8 @@ async function persistDeviceVisibility(type, id, previousVisible) {
         console.error(`Nie udało się zapisać widoczności ${label}:`, error);
         device.visible = previousVisible;
         device.data.isVisible = previousVisible;
-        device.marker.setIcon(createDeviceIcon(type, previousVisible));
+        device.marker.setIcon(createDeviceIcon(type, previousVisible, device.data.iconSize));
+        device.renderedIconSize = getDeviceIconSize(device.data.iconSize);
         renderDeviceList(type);
         setStatus(`Nie udało się zapisać widoczności ${label}`, 3000);
     }
@@ -567,6 +567,10 @@ function openDeviceDetailsDialog(mode, type, latlng, id) {
     const preview = document.getElementById('cam-photo-preview');
     const placeholder = document.getElementById('cam-photo-placeholder');
     const deleteBtn = document.getElementById('cam-delete-btn');
+    const photoInput = document.getElementById('cam-photo-input');
+    const photoGroup = photoInput.closest('.form-group');
+    const saveButton = document.getElementById('cam-save-btn');
+    const sizeInput = document.getElementById('device-size');
     const lowerLabel = label.toLowerCase();
     nameLabel.textContent = `Nazwa ${lowerLabel}`;
     nameIn.placeholder = `Nazwa ${lowerLabel}`;
@@ -581,6 +585,7 @@ function openDeviceDetailsDialog(mode, type, latlng, id) {
     preview.classList.add('hidden');
     preview.src = '';
     placeholder.classList.remove('hidden');
+    sizeInput.value = String(DEFAULT_DEVICE_ICON_SIZE);
 
     if (mode === 'add') {
         title.textContent = `Nowe urządzenie — ${label.toLowerCase()}`;
@@ -600,6 +605,7 @@ function openDeviceDetailsDialog(mode, type, latlng, id) {
         title.textContent = `Szczegóły — ${label.toLowerCase()}`;
         nameIn.value = device.data.name || '';
         descIn.value = device.data.description || '';
+        sizeInput.value = String(normalizeDeviceIconSize(device.data.iconSize));
         latEl.textContent = Number(device.data.lat).toFixed(6);
         lngEl.textContent = Number(device.data.lng).toFixed(6);
         editingDeviceId = id;
@@ -613,9 +619,19 @@ function openDeviceDetailsDialog(mode, type, latlng, id) {
         else deleteBtn.classList.add('hidden');
     }
 
+    const sizeOnly = mode === 'edit' && !isAdmin;
+    nameIn.disabled = sizeOnly;
+    descIn.disabled = sizeOnly;
+    photoInput.disabled = sizeOnly;
+    document.getElementById('cam-photo-clear').disabled = sizeOnly;
+    photoGroup.classList.toggle('hidden', sizeOnly);
+    saveButton.innerHTML = sizeOnly
+        ? '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz rozmiar'
+        : '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz';
+    document.getElementById('device-size-value').textContent = `${sizeInput.value} px`;
     deleteBtn.textContent = `Usuń ${label.toLowerCase()}`;
     preview.alt = `Podgląd zdjęcia: ${label.toLowerCase()}`;
-    document.getElementById('cam-photo-input').value = '';
+    photoInput.value = '';
     dialog.classList.remove('hidden');
 }
 
@@ -630,6 +646,7 @@ function closeCameraDialog() {
 async function saveCameraDialog() {
     const name = document.getElementById('cam-name').value.trim();
     const desc = document.getElementById('cam-desc').value.trim();
+    const iconSize = normalizeDeviceIconSize(document.getElementById('device-size').value);
     const photo = pendingCameraBase64 || existingCameraBase64 || null;
     const type = dialogDeviceType;
     const typeName = type === 'radio' ? 'radia' : 'kamery';
@@ -643,6 +660,7 @@ async function saveCameraDialog() {
     }
 
     if (cameraDialogMode === 'add') {
+        if (!isAdmin) return;
         if (!isValidProjectId(projectId)) {
             setStatus('Projekt jest jeszcze ładowany. Spróbuj ponownie za chwilę.', 3000);
             return;
@@ -657,6 +675,7 @@ async function saveCameraDialog() {
             lng: Number(pendingCameraLatLng.lng),
             name,
             description: desc || null,
+            iconSize,
             isVisible: true
         };
         if (photo) payload.photoBase64 = photo;
@@ -678,10 +697,30 @@ async function saveCameraDialog() {
     } else {
         const device = collection[editingDeviceId];
         if (!device) return;
+        if (!isAdmin) {
+            try {
+                const res = await apiFetch(`/api/map/${resource}/${editingDeviceId}/icon-size`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ iconSize })
+                });
+                await ensureResponseOk(res, `Aktualizacja rozmiaru ${typeName}`);
+                device.data = await res.json();
+                device.marker.setIcon(createDeviceIcon(type, device.visible, device.data.iconSize));
+                device.renderedIconSize = getDeviceIconSize(device.data.iconSize);
+                closeCameraDialog();
+                setStatus(`Rozmiar ${type === 'radio' ? 'radia' : 'kamery'} zaktualizowany`, 2500);
+            } catch (e) {
+                console.error(`Błąd aktualizacji rozmiaru ${typeName}:`, e);
+                setStatus(`Błąd aktualizacji rozmiaru ${typeName}: ${e.message}`, 4000);
+            }
+            return;
+        }
         const previousData = { ...device.data };
         device.data.name = name;
         device.data.description = desc || null;
         device.data.photoBase64 = photo;
+        device.data.iconSize = iconSize;
 
         try {
             const res = await apiFetch(`/api/map/${resource}/${editingDeviceId}`, {
@@ -692,11 +731,15 @@ async function saveCameraDialog() {
             await ensureResponseOk(res, `Aktualizacja ${typeName}`);
             const updated = await res.json();
             device.data = updated;
+            device.marker.setIcon(createDeviceIcon(type, device.visible, device.data.iconSize));
+            device.renderedIconSize = getDeviceIconSize(device.data.iconSize);
             renderDeviceList(type);
             closeCameraDialog();
             setStatus(`${type === 'radio' ? 'Radio zaktualizowane' : 'Kamera zaktualizowana'}`, 2500);
         } catch (e) {
             device.data = previousData;
+            device.marker.setIcon(createDeviceIcon(type, device.visible, device.data.iconSize));
+            device.renderedIconSize = getDeviceIconSize(device.data.iconSize);
             renderDeviceList(type);
             console.error(`Błąd aktualizacji ${typeName}:`, e);
             setStatus(`Błąd aktualizacji ${typeName}`, 3000);
@@ -819,21 +862,73 @@ function createFiberPopupContent(data) {
     const name = document.createElement('strong');
     label.textContent = 'Światłowód';
     name.textContent = data.name || `Światłowód #${data.id}`;
-    content.append(label, name);
+    const control = document.createElement('div');
+    control.className = 'fiber-popup-control';
+    const thicknessLabel = document.createElement('label');
+    const thickness = document.createElement('input');
+    const thicknessValue = document.createElement('span');
+    thicknessLabel.textContent = 'Grubość linii: ';
+    thickness.type = 'range';
+    thickness.min = '1';
+    thickness.max = '12';
+    thickness.step = '1';
+    thickness.value = String(data.thickness || 3);
+    thicknessValue.textContent = `${thickness.value} px`;
+    thickness.addEventListener('input', () => {
+        thicknessValue.textContent = `${thickness.value} px`;
+        const fiber = fibers[data.id];
+        if (fiber) fiber.polyline.setStyle({ weight: getFiberStrokeWeight(thickness.value) });
+    });
+    thickness.addEventListener('change', async () => {
+        thickness.disabled = true;
+        try {
+            await persistFiberThickness(data.id, Number(thickness.value));
+        } finally {
+            thickness.disabled = false;
+        }
+    });
+    thicknessLabel.append(thickness, thicknessValue);
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.className = 'fiber-popup-edit';
+    editButton.textContent = 'Edytuj wszystkie parametry';
+    editButton.addEventListener('click', event => {
+        event.stopPropagation();
+        openFiberDialog(data.id);
+    });
+    control.append(thicknessLabel, editButton);
+    content.append(label, name, control);
     return content;
 }
 
 function getFiberStrokeWeight(thickness) {
     const requestedThickness = Number(thickness) || 3;
-    const currentZoom = map.getZoom();
-
-
-    if (currentZoom < 12) {
-        return Math.max(1, requestedThickness - 2);
-    }
-
     return Number.isInteger(requestedThickness) &&
         requestedThickness >= 1 && requestedThickness <= 12 ? requestedThickness : 3;
+}
+
+async function persistFiberThickness(id, thickness) {
+    const fb = fibers[id];
+    if (!fb || !Number.isInteger(thickness) || thickness < 1 || thickness > 12) return;
+    const previousData = { ...fb.data };
+    fb.data.thickness = thickness;
+    fb.polyline.setStyle({ weight: getFiberStrokeWeight(thickness) });
+    try {
+        const response = await apiFetch(`/api/map/fibers/${id}/thickness`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ thickness })
+        });
+        await ensureResponseOk(response, 'Aktualizacja grubości światłowodu');
+        fb.data = await response.json();
+        refreshFiberPolyline(id);
+        setStatus('Grubość światłowodu zaktualizowana', 2500);
+    } catch (error) {
+        fb.data = previousData;
+        refreshFiberPolyline(id);
+        console.error('Nie udało się zapisać grubości światłowodu:', error);
+        setStatus(`Nie udało się zapisać grubości światłowodu: ${error.message}`, 4000);
+    }
 }
 
 
@@ -863,12 +958,12 @@ function refreshZoomDependentStyles() {
             : 3;
         fiberDrawLine.setStyle({ weight: getFiberStrokeWeight(drawingThickness) });
     }
-    const iconSize = getDeviceIconSize();
     const refreshDeviceIcons = (collection, type) => {
         Object.values(collection).forEach(device => {
-            if (device.iconSize === iconSize) return;
-            device.marker.setIcon(createDeviceIcon(type, device.visible));
-            device.iconSize = iconSize;
+            const iconSize = getDeviceIconSize(device.data.iconSize);
+            if (device.renderedIconSize === iconSize) return;
+            device.marker.setIcon(createDeviceIcon(type, device.visible, device.data.iconSize));
+            device.renderedIconSize = iconSize;
         });
     };
     refreshDeviceIcons(cameras, 'camera');
@@ -1547,6 +1642,9 @@ document.getElementById('close-camera-dialog').addEventListener('click', closeCa
 document.getElementById('close-camera-dialog-2').addEventListener('click', closeCameraDialog);
 document.getElementById('cam-save-btn').addEventListener('click', saveCameraDialog);
 document.getElementById('cam-delete-btn').addEventListener('click', () => deleteCamera(editingDeviceId));
+document.getElementById('device-size').addEventListener('input', event => {
+    document.getElementById('device-size-value').textContent = `${event.target.value} px`;
+});
 
 
 document.getElementById('cam-photo-input').addEventListener('change', e => {
@@ -1669,7 +1767,9 @@ window.syncElements = function (type, dataArray) {
                     existing.data = data;
                     existing.visible = data.isVisible !== false;
                     existing.marker.setLatLng([coordinates.lat, coordinates.lng]);
-                    existing.marker.setIcon(createCameraIcon(existing.visible));
+                    data.iconSize = normalizeDeviceIconSize(data.iconSize);
+                    existing.marker.setIcon(createDeviceIcon('camera', existing.visible, data.iconSize));
+                    existing.renderedIconSize = getDeviceIconSize(data.iconSize);
                 } else {
                     addCameraToMap(data, false);
                 }
@@ -1695,7 +1795,9 @@ window.syncElements = function (type, dataArray) {
                     existing.data = data;
                     existing.visible = data.isVisible !== false;
                     existing.marker.setLatLng([coordinates.lat, coordinates.lng]);
-                    existing.marker.setIcon(createDeviceIcon('radio', existing.visible));
+                    data.iconSize = normalizeDeviceIconSize(data.iconSize);
+                    existing.marker.setIcon(createDeviceIcon('radio', existing.visible, data.iconSize));
+                    existing.renderedIconSize = getDeviceIconSize(data.iconSize);
                 } else {
                     addDeviceToMap('radio', data, false);
                 }

@@ -1,0 +1,7 @@
+ALTER TABLE cameras
+    ADD COLUMN icon_size INTEGER NOT NULL DEFAULT 26
+        CHECK (icon_size BETWEEN 12 AND 64);
+
+ALTER TABLE radios
+    ADD COLUMN icon_size INTEGER NOT NULL DEFAULT 26
+        CHECK (icon_size BETWEEN 12 AND 64);

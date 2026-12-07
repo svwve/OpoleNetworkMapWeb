@@ -27,6 +27,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -99,7 +100,7 @@ class MapControllerTest {
     void savesValidCameraWithoutAcceptingClientSuppliedId() throws Exception {
         when(projectRepository.existsById(7L)).thenReturn(true);
         when(cameraRepository.save(any(Camera.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        CameraRequest request = new CameraRequest(7L, "Kamera", null, null, 50.6, 17.9, true);
+        CameraRequest request = new CameraRequest(7L, "Kamera", null, null, 50.6, 17.9, true, 31);
 
         mockMvc.perform(post("/api/map/cameras")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -107,7 +108,8 @@ class MapControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Kamera"))
                 .andExpect(jsonPath("$.lat").value(50.6))
-                .andExpect(jsonPath("$.lng").value(17.9));
+                .andExpect(jsonPath("$.lng").value(17.9))
+                .andExpect(jsonPath("$.iconSize").value(31));
 
         verify(cameraRepository).save(any(Camera.class));
     }
@@ -117,7 +119,7 @@ class MapControllerTest {
         when(projectRepository.existsById(7L)).thenReturn(true);
         when(radioRepository.save(any(Radio.class))).thenAnswer(invocation -> invocation.getArgument(0));
         RadioRequest request = new RadioRequest(
-                7L, "Radio", null, null, 50.6, 17.9, true);
+                7L, "Radio", null, null, 50.6, 17.9, true, 29);
 
         mockMvc.perform(post("/api/map/radios")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -125,7 +127,8 @@ class MapControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Radio"))
                 .andExpect(jsonPath("$.lat").value(50.6))
-                .andExpect(jsonPath("$.lng").value(17.9));
+                .andExpect(jsonPath("$.lng").value(17.9))
+                .andExpect(jsonPath("$.iconSize").value(29));
 
         verify(radioRepository).save(any(Radio.class));
     }
@@ -152,7 +155,7 @@ class MapControllerTest {
     void rejectsRadioWithoutProjectBeforeSaving() throws Exception {
         when(projectRepository.existsById(7L)).thenReturn(false);
         RadioRequest request = new RadioRequest(
-                7L, "Radio", null, null, 50.6, 17.9, true);
+                7L, "Radio", null, null, 50.6, 17.9, true, 26);
 
         mockMvc.perform(post("/api/map/radios")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -186,7 +189,7 @@ class MapControllerTest {
         when(radioRepository.findById(11L)).thenReturn(Optional.of(radio));
         when(radioRepository.save(any(Radio.class))).thenAnswer(invocation -> invocation.getArgument(0));
         RadioRequest request = new RadioRequest(
-                7L, "Nowe radio", null, null, 50.7, 18.0, true);
+                7L, "Nowe radio", null, null, 50.7, 18.0, true, 26);
 
         mockMvc.perform(put("/api/map/radios/11")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -194,6 +197,48 @@ class MapControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Nowe radio"))
                 .andExpect(jsonPath("$.lat").value(50.7));
+
+        verify(radioRepository).save(any(Radio.class));
+    }
+
+    @Test
+    void updatesCameraIconSize() throws Exception {
+        Camera camera = new Camera();
+        camera.setId(11L);
+        when(cameraRepository.findById(11L)).thenReturn(Optional.of(camera));
+        when(cameraRepository.save(any(Camera.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(patch("/api/map/cameras/11/icon-size")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"iconSize\":42}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.iconSize").value(42));
+
+        verify(cameraRepository).save(any(Camera.class));
+    }
+
+    @Test
+    void rejectsOutOfRangeRadioIconSize() throws Exception {
+        mockMvc.perform(patch("/api/map/radios/11/icon-size")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"iconSize\":65}"))
+                .andExpect(status().isBadRequest());
+
+        verify(radioRepository, never()).save(any(Radio.class));
+    }
+
+    @Test
+    void updatesRadioIconSize() throws Exception {
+        Radio radio = new Radio();
+        radio.setId(11L);
+        when(radioRepository.findById(11L)).thenReturn(Optional.of(radio));
+        when(radioRepository.save(any(Radio.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(patch("/api/map/radios/11/icon-size")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"iconSize\":18}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.iconSize").value(18));
 
         verify(radioRepository).save(any(Radio.class));
     }
@@ -255,5 +300,55 @@ class MapControllerTest {
                 .andExpect(jsonPath("$.name").value("Trasa"));
 
         verify(fiberRepository).save(any(Fiber.class));
+    }
+
+    @Test
+    void updatesAllFiberParameters() throws Exception {
+        Fiber fiber = new Fiber();
+        fiber.setId(11L);
+        fiber.setProjectId(7L);
+        when(projectRepository.existsById(7L)).thenReturn(true);
+        when(fiberRepository.findById(11L)).thenReturn(Optional.of(fiber));
+        when(fiberRepository.save(any(Fiber.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        FiberRequest request = new FiberRequest(
+                7L, "Zmieniona trasa", "[[50.6,17.9],[50.8,18.1]]", "#12AB34", 8, true);
+
+        mockMvc.perform(put("/api/map/fibers/11")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Zmieniona trasa"))
+                .andExpect(jsonPath("$.color").value("#12AB34"))
+                .andExpect(jsonPath("$.thickness").value(8))
+                .andExpect(jsonPath("$.pathJson").value("[[50.6,17.9],[50.8,18.1]]"));
+
+        verify(fiberRepository).save(any(Fiber.class));
+    }
+
+    @Test
+    void updatesFiberThickness() throws Exception {
+        Fiber fiber = new Fiber();
+        fiber.setId(11L);
+        fiber.setThickness(3);
+        when(fiberRepository.findById(11L)).thenReturn(Optional.of(fiber));
+        when(fiberRepository.save(any(Fiber.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(patch("/api/map/fibers/11/thickness")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"thickness\":8}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.thickness").value(8));
+
+        verify(fiberRepository).save(any(Fiber.class));
+    }
+
+    @Test
+    void rejectsOutOfRangeFiberThickness() throws Exception {
+        mockMvc.perform(patch("/api/map/fibers/11/thickness")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"thickness\":13}"))
+                .andExpect(status().isBadRequest());
+
+        verify(fiberRepository, never()).save(any(Fiber.class));
     }
 }

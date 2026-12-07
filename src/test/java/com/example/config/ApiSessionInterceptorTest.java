@@ -107,6 +107,64 @@ class ApiSessionInterceptorTest {
     }
 
     @Test
+    void allowsOperatorsToChangeFiberThicknessButNotOtherFiberData() throws Exception {
+        HttpServletRequest request = request("PATCH", "/api/map/fibers/17/thickness", "OPERATOR");
+        when(request.getHeader("Origin")).thenReturn("http://localhost:8080");
+        when(request.getScheme()).thenReturn("http");
+        when(request.getServerName()).thenReturn("localhost");
+        when(request.getServerPort()).thenReturn(8080);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+
+        assertTrue(interceptor.preHandle(request, response, new Object()));
+        verify(response, never()).sendError(org.mockito.ArgumentMatchers.anyInt(),
+                org.mockito.ArgumentMatchers.anyString());
+
+        HttpServletRequest fullUpdate = request("PUT", "/api/map/fibers/17", "OPERATOR");
+        when(fullUpdate.getHeader("Origin")).thenReturn("http://localhost:8080");
+        when(fullUpdate.getScheme()).thenReturn("http");
+        when(fullUpdate.getServerName()).thenReturn("localhost");
+        when(fullUpdate.getServerPort()).thenReturn(8080);
+        assertFalse(interceptor.preHandle(fullUpdate, response, new Object()));
+        verify(response).sendError(HttpServletResponse.SC_FORBIDDEN,
+                "Ta operacja wymaga uprawnień administratora.");
+    }
+
+    @Test
+    void allowsOperatorsToChangeDeviceIconSizeButNotOtherDeviceData() throws Exception {
+        HttpServletRequest request = request("PATCH", "/api/map/radios/17/icon-size", "OPERATOR");
+        when(request.getHeader("Origin")).thenReturn("http://localhost:8080");
+        when(request.getScheme()).thenReturn("http");
+        when(request.getServerName()).thenReturn("localhost");
+        when(request.getServerPort()).thenReturn(8080);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+
+        assertTrue(interceptor.preHandle(request, response, new Object()));
+
+        HttpServletRequest fullUpdate = request("PUT", "/api/map/radios/17", "OPERATOR");
+        when(fullUpdate.getHeader("Origin")).thenReturn("http://localhost:8080");
+        when(fullUpdate.getScheme()).thenReturn("http");
+        when(fullUpdate.getServerName()).thenReturn("localhost");
+        when(fullUpdate.getServerPort()).thenReturn(8080);
+        assertFalse(interceptor.preHandle(fullUpdate, response, new Object()));
+        verify(response).sendError(HttpServletResponse.SC_FORBIDDEN,
+                "Ta operacja wymaga uprawnień administratora.");
+    }
+
+    @Test
+    void stillRestrictsUserApprovalToAdministrators() throws Exception {
+        HttpServletRequest request = request("POST", "/api/admin/users/17/approve", "OPERATOR");
+        when(request.getHeader("Origin")).thenReturn("http://localhost:8080");
+        when(request.getScheme()).thenReturn("http");
+        when(request.getServerName()).thenReturn("localhost");
+        when(request.getServerPort()).thenReturn(8080);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+
+        assertFalse(interceptor.preHandle(request, response, new Object()));
+        verify(response).sendError(HttpServletResponse.SC_FORBIDDEN,
+                "Dostęp do panelu administracyjnego wymaga uprawnień administratora.");
+    }
+
+    @Test
     void allowsOperatorToInitializeDefaultProject() throws Exception {
         HttpServletRequest request = request("POST", "/api/projects/initialize", "OPERATOR");
         when(request.getHeader("Origin")).thenReturn("http://localhost:8080");
