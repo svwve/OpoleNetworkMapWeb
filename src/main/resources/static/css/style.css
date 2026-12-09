@@ -159,12 +159,12 @@ button.btn-sm {
 }
 
 .btn-secondary {
-    background-color: var(--secondary-color);
-    color: white;
+    color: black;
 }
 
 .btn-secondary:hover {
-    background-color: var(--secondary-hover);
+    color: blue;
+    transform: translateY(-1px);
 }
 
 .btn-success {
