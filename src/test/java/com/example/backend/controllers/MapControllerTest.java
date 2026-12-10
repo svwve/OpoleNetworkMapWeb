@@ -100,7 +100,7 @@ class MapControllerTest {
     void savesValidCameraWithoutAcceptingClientSuppliedId() throws Exception {
         when(projectRepository.existsById(7L)).thenReturn(true);
         when(cameraRepository.save(any(Camera.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        CameraRequest request = new CameraRequest(7L, "Kamera", null, null, 50.6, 17.9, true, 31);
+        CameraRequest request = new CameraRequest(7L, "Kamera", null, null, null, 50.6, 17.9, true, 31);
 
         mockMvc.perform(post("/api/map/cameras")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -115,11 +115,41 @@ class MapControllerTest {
     }
 
     @Test
+    void savesMultipleCameraPhotosAndReturnsLegacyFirstPhoto() throws Exception {
+        when(projectRepository.existsById(7L)).thenReturn(true);
+        when(cameraRepository.save(any(Camera.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(post("/api/map/cameras")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"projectId":7,"name":"Kamera","lat":50.6,"lng":17.9,
+                                 "photos":["data:image/png;base64,QQ==","data:image/jpeg;base64,Qg=="]}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.photos.length()").value(2))
+                .andExpect(jsonPath("$.photos[0]").value("data:image/png;base64,QQ=="))
+                .andExpect(jsonPath("$.photoBase64").value("data:image/png;base64,QQ=="));
+    }
+
+    @Test
+    void rejectsUnsupportedCameraPhotoFormats() throws Exception {
+        mockMvc.perform(post("/api/map/cameras")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"projectId":7,"name":"Kamera","lat":50.6,"lng":17.9,
+                                 "photos":["data:image/gif;base64,QQ=="]}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verify(cameraRepository, never()).save(any(Camera.class));
+    }
+
+    @Test
     void savesValidRadio() throws Exception {
         when(projectRepository.existsById(7L)).thenReturn(true);
         when(radioRepository.save(any(Radio.class))).thenAnswer(invocation -> invocation.getArgument(0));
         RadioRequest request = new RadioRequest(
-                7L, "Radio", null, null, 50.6, 17.9, true, 29);
+                7L, "Radio", null, null, null, 50.6, 17.9, true, 29);
 
         mockMvc.perform(post("/api/map/radios")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -152,10 +182,26 @@ class MapControllerTest {
     }
 
     @Test
+    void acceptsLegacySingleRadioPhotoAndReturnsItAsAList() throws Exception {
+        when(projectRepository.existsById(7L)).thenReturn(true);
+        when(radioRepository.save(any(Radio.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(post("/api/map/radios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"projectId":7,"name":"Radio","lat":50.6,"lng":17.9,
+                                 "photoBase64":"data:image/png;base64,QQ=="}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.photos[0]").value("data:image/png;base64,QQ=="))
+                .andExpect(jsonPath("$.photoBase64").value("data:image/png;base64,QQ=="));
+    }
+
+    @Test
     void rejectsRadioWithoutProjectBeforeSaving() throws Exception {
         when(projectRepository.existsById(7L)).thenReturn(false);
         RadioRequest request = new RadioRequest(
-                7L, "Radio", null, null, 50.6, 17.9, true, 26);
+                7L, "Radio", null, null, null, 50.6, 17.9, true, 26);
 
         mockMvc.perform(post("/api/map/radios")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -189,7 +235,7 @@ class MapControllerTest {
         when(radioRepository.findById(11L)).thenReturn(Optional.of(radio));
         when(radioRepository.save(any(Radio.class))).thenAnswer(invocation -> invocation.getArgument(0));
         RadioRequest request = new RadioRequest(
-                7L, "Nowe radio", null, null, 50.7, 18.0, true, 26);
+                7L, "Nowe radio", null, null, null, 50.7, 18.0, true, 26);
 
         mockMvc.perform(put("/api/map/radios/11")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -197,6 +243,69 @@ class MapControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Nowe radio"))
                 .andExpect(jsonPath("$.lat").value(50.7));
+
+        verify(radioRepository).save(any(Radio.class));
+    }
+
+    @Test
+    void replacesCameraPhotoCollectionWhenUpdating() throws Exception {
+        Camera camera = new Camera();
+        camera.setId(11L);
+        camera.setProjectId(7L);
+        camera.setName("Kamera");
+        when(projectRepository.existsById(7L)).thenReturn(true);
+        when(cameraRepository.findById(11L)).thenReturn(Optional.of(camera));
+        when(cameraRepository.save(any(Camera.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(put("/api/map/cameras/11")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"projectId":7,"name":"Kamera","lat":50.6,"lng":17.9,
+                                 "photos":["data:image/png;base64,QQ==","data:image/webp;base64,Qg=="]}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.photos.length()").value(2))
+                .andExpect(jsonPath("$.photos[1]").value("data:image/webp;base64,Qg=="));
+
+        verify(cameraRepository).save(any(Camera.class));
+    }
+
+    @Test
+    void updatesCameraPositionWithoutChangingOtherDeviceFields() throws Exception {
+        Camera camera = new Camera();
+        camera.setId(11L);
+        camera.setName("Kamera");
+        camera.setLat(50.6);
+        camera.setLng(17.9);
+        when(cameraRepository.findById(11L)).thenReturn(Optional.of(camera));
+        when(cameraRepository.save(any(Camera.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(patch("/api/map/cameras/11/position")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"lat\":50.8,\"lng\":18.1}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lat").value(50.8))
+                .andExpect(jsonPath("$.lng").value(18.1))
+                .andExpect(jsonPath("$.name").value("Kamera"));
+
+        verify(cameraRepository).save(any(Camera.class));
+    }
+
+    @Test
+    void updatesRadioPosition() throws Exception {
+        Radio radio = new Radio();
+        radio.setId(12L);
+        radio.setLat(50.6);
+        radio.setLng(17.9);
+        when(radioRepository.findById(12L)).thenReturn(Optional.of(radio));
+        when(radioRepository.save(any(Radio.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(patch("/api/map/radios/12/position")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"lat\":50.8,\"lng\":18.1}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lat").value(50.8))
+                .andExpect(jsonPath("$.lng").value(18.1));
 
         verify(radioRepository).save(any(Radio.class));
     }

@@ -51,8 +51,9 @@ let cameraDialogMode = 'add';
 let dialogDeviceType = 'camera';
 let pendingCameraLatLng = null;
 let editingDeviceId = null;
-let pendingCameraBase64 = null;
-let existingCameraBase64 = null;
+let devicePhotos = [];
+let activeDeviceMove = null;
+const MAX_DEVICE_PHOTOS = 20;
 
 
 
@@ -146,6 +147,8 @@ function setCursor(type) {
 }
 
 function exitMode() {
+    if (activeDeviceMove?.saving) return;
+    if (activeDeviceMove) cancelDeviceMove(false);
     activeMode = null;
     activeFiberId = null;
     fiberDrawPoints = [];
@@ -369,7 +372,9 @@ function addDeviceToMap(type, data, render = true) {
         icon: createDeviceIcon(type, visible, data.iconSize)
     }).addTo(map);
 
-    marker.on('click', () => openDeviceDetailsDialog('edit', type, null, data.id));
+    marker.on('click', () => {
+        if (activeMode !== 'move-device') openDeviceDetailsDialog('edit', type, null, data.id);
+    });
 
     collection[data.id] = { data, marker, visible, renderedIconSize: getDeviceIconSize(data.iconSize) };
     if (render) renderDeviceList(type);
@@ -502,10 +507,12 @@ async function persistDeviceVisibility(type, id, previousVisible) {
     const device = collection[id];
     if (!device) return;
     try {
+        const payload = { ...device.data, projectId };
+        delete payload.photoBase64;
         const response = await apiFetch(`/api/map/${type === 'radio' ? 'radios' : 'cameras'}/${id}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...device.data, projectId })
+            body: JSON.stringify(payload)
         });
         await ensureResponseOk(response, `Aktualizacja widoczności ${type === 'radio' ? 'radia' : 'kamery'}`);
         device.data = await response.json();
@@ -548,11 +555,62 @@ function openCameraDetailsDialog(mode, latlng, id) {
     openDeviceDetailsDialog(mode, 'camera', latlng, id);
 }
 
+function getDevicePhotos(data) {
+    if (Array.isArray(data?.photos)) return [...data.photos];
+    return data?.photoBase64 ? [data.photoBase64] : [];
+}
+
+function renderDevicePhotos() {
+    const gallery = document.getElementById('cam-photo-gallery');
+    gallery.replaceChildren();
+    if (!devicePhotos.length) {
+        const empty = document.createElement('div');
+        empty.className = 'photo-placeholder photo-gallery-empty';
+        empty.textContent = 'Brak zdjęć';
+        gallery.appendChild(empty);
+        return;
+    }
+
+    devicePhotos.forEach((photo, index) => {
+        const tile = document.createElement('div');
+        tile.className = 'photo-tile';
+        const image = document.createElement('img');
+        image.className = 'photo-thumbnail';
+        image.src = photo;
+        image.alt = `Zdjęcie urządzenia ${index + 1}`;
+        image.tabIndex = 0;
+        image.setAttribute('role', 'button');
+        image.setAttribute('aria-haspopup', 'dialog');
+        image.addEventListener('click', () => openPhotoLightbox(photo, image.alt, image));
+        image.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                openPhotoLightbox(photo, image.alt, image);
+            }
+        });
+        tile.appendChild(image);
+
+        if (isAdmin) {
+            const remove = document.createElement('button');
+            remove.className = 'photo-remove';
+            remove.type = 'button';
+            remove.title = `Usuń zdjęcie ${index + 1}`;
+            remove.setAttribute('aria-label', `Usuń zdjęcie ${index + 1}`);
+            remove.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+            remove.addEventListener('click', () => {
+                devicePhotos.splice(index, 1);
+                renderDevicePhotos();
+            });
+            tile.appendChild(remove);
+        }
+        gallery.appendChild(tile);
+    });
+}
+
 function openDeviceDetailsDialog(mode, type, latlng, id) {
     cameraDialogMode = mode;
     dialogDeviceType = type;
-    pendingCameraBase64 = null;
-    existingCameraBase64 = null;
+    devicePhotos = [];
     const collection = type === 'radio' ? radios : cameras;
     const label = type === 'radio' ? 'Radio' : 'Kamera';
 
@@ -564,31 +622,24 @@ function openDeviceDetailsDialog(mode, type, latlng, id) {
     const descriptionLabel = document.getElementById('device-description-label');
     const photoLabel = document.getElementById('device-photo-label');
     const photoUploadLabel = document.getElementById('device-photo-upload-label');
-    const photoPlaceholder = document.getElementById('cam-photo-placeholder');
     const photoClearButton = document.getElementById('cam-photo-clear');
     const latEl = document.getElementById('cam-lat-display');
     const lngEl = document.getElementById('cam-lng-display');
-    const preview = document.getElementById('cam-photo-preview');
-    const placeholder = document.getElementById('cam-photo-placeholder');
     const deleteBtn = document.getElementById('cam-delete-btn');
     const photoInput = document.getElementById('cam-photo-input');
     const photoGroup = photoInput.closest('.form-group');
     const saveButton = document.getElementById('cam-save-btn');
     const sizeInput = document.getElementById('device-size');
+    const moveButton = document.getElementById('move-device-btn');
     const lowerLabel = label.toLowerCase();
     nameLabel.textContent = `Nazwa ${lowerLabel}`;
     nameIn.placeholder = `Nazwa ${lowerLabel}`;
     descriptionLabel.textContent = `Opis ${lowerLabel}`;
     descIn.placeholder = `Opis / lokalizacja ${lowerLabel}...`;
-    photoLabel.textContent = `Zdjęcie ${lowerLabel}`;
-    photoUploadLabel.innerHTML = '<i class="fa-solid fa-upload" aria-hidden="true"></i> Wybierz plik';
-    photoPlaceholder.innerHTML = '<i class="fa-solid fa-image" style="font-size:1.5rem;margin-bottom:6px;"></i><br>Brak zdjęcia';
-    photoClearButton.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i> Usuń zdjęcie';
+    photoLabel.textContent = `Zdjęcia ${lowerLabel}`;
+    photoUploadLabel.innerHTML = '<i class="fa-solid fa-upload" aria-hidden="true"></i> Dodaj zdjęcia';
+    photoClearButton.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i> Usuń wszystkie';
 
-
-    preview.classList.add('hidden');
-    preview.src = '';
-    placeholder.classList.remove('hidden');
     sizeInput.value = String(DEFAULT_DEVICE_ICON_SIZE);
 
     if (mode === 'add') {
@@ -600,6 +651,7 @@ function openDeviceDetailsDialog(mode, type, latlng, id) {
         lngEl.textContent = latlng.lng.toFixed(6);
         editingDeviceId = null;
         deleteBtn.classList.add('hidden');
+        moveButton.classList.add('hidden');
     } else {
         const device = collection[id];
         if (!device) {
@@ -613,21 +665,18 @@ function openDeviceDetailsDialog(mode, type, latlng, id) {
         latEl.textContent = Number(device.data.lat).toFixed(6);
         lngEl.textContent = Number(device.data.lng).toFixed(6);
         editingDeviceId = id;
-        existingCameraBase64 = device.data.photoBase64 || null;
-        if (existingCameraBase64) {
-            preview.src = existingCameraBase64;
-            preview.classList.remove('hidden');
-            placeholder.classList.add('hidden');
-        }
+        devicePhotos = getDevicePhotos(device.data);
         if (isAdmin) deleteBtn.classList.remove('hidden');
         else deleteBtn.classList.add('hidden');
+        moveButton.classList.toggle('hidden', !isAdmin);
     }
+    renderDevicePhotos();
 
     const sizeOnly = mode === 'edit' && !isAdmin;
     nameIn.disabled = sizeOnly;
     descIn.disabled = sizeOnly;
     photoInput.disabled = sizeOnly;
-    document.getElementById('cam-photo-clear').disabled = sizeOnly;
+    photoClearButton.disabled = sizeOnly;
     photoGroup.classList.remove('hidden');
     photoGroup.querySelector('.photo-buttons').classList.toggle('hidden', sizeOnly);
     saveButton.innerHTML = sizeOnly
@@ -635,7 +684,6 @@ function openDeviceDetailsDialog(mode, type, latlng, id) {
         : '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz';
     document.getElementById('device-size-value').textContent = `${sizeInput.value} px`;
     deleteBtn.textContent = `Usuń ${label.toLowerCase()}`;
-    preview.alt = `Podgląd zdjęcia: ${label.toLowerCase()}`;
     photoInput.value = '';
     dialog.classList.remove('hidden');
 }
@@ -643,22 +691,18 @@ function openDeviceDetailsDialog(mode, type, latlng, id) {
 function closeCameraDialog() {
     document.getElementById('camera-dialog').classList.add('hidden');
     pendingCameraLatLng = null;
-    pendingCameraBase64 = null;
-    existingCameraBase64 = null;
+    devicePhotos = [];
     editingDeviceId = null;
 }
 
 let photoLightboxReturnFocus = null;
 
-function openPhotoLightbox() {
-    const preview = document.getElementById('cam-photo-preview');
-    if (!preview.src || preview.classList.contains('hidden')) return;
-
+function openPhotoLightbox(src, alt, returnFocus) {
     const lightbox = document.getElementById('photo-lightbox');
     const image = document.getElementById('photo-lightbox-image');
-    image.src = preview.src;
-    image.alt = preview.alt;
-    photoLightboxReturnFocus = preview;
+    image.src = src;
+    image.alt = alt;
+    photoLightboxReturnFocus = returnFocus;
     lightbox.classList.remove('hidden');
     document.getElementById('photo-lightbox-close').focus();
 }
@@ -673,11 +717,93 @@ function closePhotoLightbox() {
     photoLightboxReturnFocus = null;
 }
 
+function startDeviceMove() {
+    if (!isAdmin || cameraDialogMode !== 'edit') return;
+    const collection = dialogDeviceType === 'radio' ? radios : cameras;
+    const device = collection[editingDeviceId];
+    if (!device) return;
+
+    exitMode();
+    const marker = device.marker;
+    const label = device.data.name || `${dialogDeviceType === 'radio' ? 'Radio' : 'Kamera'} #${device.data.id}`;
+    const original = marker.getLatLng();
+    activeDeviceMove = {
+        type: dialogDeviceType,
+        id: editingDeviceId,
+        marker,
+        original,
+        dragHandler: () => {
+            const position = marker.getLatLng();
+            document.getElementById('device-move-message').textContent =
+                `${label}: ${position.lat.toFixed(6)}, ${position.lng.toFixed(6)} — zatwierdź lub anuluj.`;
+        }
+    };
+    activeMode = 'move-device';
+    marker.dragging.enable();
+    marker.on('dragend', activeDeviceMove.dragHandler);
+    document.getElementById('save-device-position').disabled = false;
+    document.getElementById('cancel-device-position').disabled = false;
+    document.getElementById('device-move-message').textContent =
+        `Przesuń znacznik „${label}”, a następnie zapisz albo anuluj.`;
+    document.getElementById('device-move-overlay').classList.remove('hidden');
+    closeCameraDialog();
+}
+
+function cancelDeviceMove(showMessage = true, restorePosition = true) {
+    if (!activeDeviceMove || activeDeviceMove.saving) return;
+    const move = activeDeviceMove;
+    activeDeviceMove = null;
+    move.marker.off('dragend', move.dragHandler);
+    move.marker.dragging.disable();
+    if (restorePosition) move.marker.setLatLng(move.original);
+    document.getElementById('device-move-overlay').classList.add('hidden');
+    if (activeMode === 'move-device') activeMode = null;
+    setCursor(null);
+    if (showMessage) setStatus('Przesuwanie urządzenia anulowane', 2500);
+}
+
+async function saveDevicePosition() {
+    const move = activeDeviceMove;
+    if (!move || !isAdmin || move.saving) return;
+    const position = move.marker.getLatLng();
+    const resource = move.type === 'radio' ? 'radios' : 'cameras';
+    move.saving = true;
+    move.marker.dragging.disable();
+    document.getElementById('save-device-position').disabled = true;
+    document.getElementById('cancel-device-position').disabled = true;
+    document.getElementById('device-move-message').textContent = 'Zapisywanie nowej pozycji…';
+    try {
+        const response = await apiFetch(`/api/map/${resource}/${move.id}/position`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lat: position.lat, lng: position.lng })
+        });
+        await ensureResponseOk(response, 'Zapisywanie pozycji urządzenia');
+        const updated = await response.json();
+        const collection = move.type === 'radio' ? radios : cameras;
+        const device = collection[move.id];
+        if (device) {
+            device.data = updated;
+            move.marker.setLatLng([updated.lat, updated.lng]);
+            renderDeviceList(move.type);
+        }
+        move.saving = false;
+        cancelDeviceMove(false, false);
+        setStatus('Pozycja urządzenia została zapisana', 2500);
+    } catch (error) {
+        console.error('Nie udało się zapisać pozycji urządzenia:', error);
+        move.saving = false;
+        document.getElementById('save-device-position').disabled = false;
+        document.getElementById('cancel-device-position').disabled = false;
+        cancelDeviceMove(false, true);
+        setStatus(`Nie udało się zapisać pozycji urządzenia: ${error.message}`, 5000);
+    }
+}
+
 async function saveCameraDialog() {
     const name = document.getElementById('cam-name').value.trim();
     const desc = document.getElementById('cam-desc').value.trim();
     const iconSize = normalizeDeviceIconSize(document.getElementById('device-size').value);
-    const photo = pendingCameraBase64 || existingCameraBase64 || null;
     const type = dialogDeviceType;
     const typeName = type === 'radio' ? 'radia' : 'kamery';
     const collection = type === 'radio' ? radios : cameras;
@@ -705,10 +831,10 @@ async function saveCameraDialog() {
             lng: Number(pendingCameraLatLng.lng),
             name,
             description: desc || null,
+            photos: [...devicePhotos],
             iconSize,
             isVisible: true
         };
-        if (photo) payload.photoBase64 = photo;
         try {
             const res = await apiFetch(`/api/map/${resource}`, {
                 method: 'POST',
@@ -749,14 +875,17 @@ async function saveCameraDialog() {
         const previousData = { ...device.data };
         device.data.name = name;
         device.data.description = desc || null;
-        device.data.photoBase64 = photo;
+        device.data.photos = [...devicePhotos];
+        device.data.photoBase64 = devicePhotos[0] || null;
         device.data.iconSize = iconSize;
 
         try {
+            const payload = { ...device.data, projectId };
+            delete payload.photoBase64;
             const res = await apiFetch(`/api/map/${resource}/${editingDeviceId}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...device.data, projectId })
+                body: JSON.stringify(payload)
             });
             await ensureResponseOk(res, `Aktualizacja ${typeName}`);
             const updated = await res.json();
@@ -772,7 +901,7 @@ async function saveCameraDialog() {
             device.renderedIconSize = getDeviceIconSize(device.data.iconSize);
             renderDeviceList(type);
             console.error(`Błąd aktualizacji ${typeName}:`, e);
-            setStatus(`Błąd aktualizacji ${typeName}`, 3000);
+            setStatus(`Błąd aktualizacji ${typeName}: ${e.message}`, 5000);
         }
     }
 }
@@ -1633,6 +1762,10 @@ document.addEventListener('keydown', e => {
         return;
     }
     if (e.key === 'Escape') {
+        if (activeDeviceMove) {
+            cancelDeviceMove(true, true);
+            return;
+        }
         if (activeMode === 'vertex-delete') clearVertexMarkers();
         exitMode();
     }
@@ -1684,14 +1817,9 @@ document.getElementById('close-camera-dialog').addEventListener('click', closeCa
 document.getElementById('close-camera-dialog-2').addEventListener('click', closeCameraDialog);
 document.getElementById('cam-save-btn').addEventListener('click', saveCameraDialog);
 document.getElementById('cam-delete-btn').addEventListener('click', () => deleteCamera(editingDeviceId));
-const photoPreview = document.getElementById('cam-photo-preview');
-photoPreview.addEventListener('click', openPhotoLightbox);
-photoPreview.addEventListener('keydown', event => {
-    if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        openPhotoLightbox();
-    }
-});
+document.getElementById('move-device-btn').addEventListener('click', startDeviceMove);
+document.getElementById('save-device-position').addEventListener('click', saveDevicePosition);
+document.getElementById('cancel-device-position').addEventListener('click', () => cancelDeviceMove(true, true));
 document.getElementById('photo-lightbox-close').addEventListener('click', closePhotoLightbox);
 document.getElementById('photo-lightbox').addEventListener('click', event => {
     if (event.target === event.currentTarget) closePhotoLightbox();
@@ -1701,31 +1829,40 @@ document.getElementById('device-size').addEventListener('input', event => {
 });
 
 
-document.getElementById('cam-photo-input').addEventListener('change', e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-        setStatus('Wybierz PNG, JPEG lub WebP o rozmiarze do 5 MB', 4000);
-        e.target.value = '';
+function readImageAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error(`Nie udało się odczytać pliku „${file.name}”.`));
+        reader.readAsDataURL(file);
+    });
+}
+
+document.getElementById('cam-photo-input').addEventListener('change', async event => {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (!files.length) return;
+    if (devicePhotos.length + files.length > MAX_DEVICE_PHOTOS) {
+        setStatus(`Urządzenie może mieć maksymalnie ${MAX_DEVICE_PHOTOS} zdjęć`, 4000);
         return;
     }
-    const reader = new FileReader();
-    reader.onload = ev => {
-        pendingCameraBase64 = ev.target.result;
-        document.getElementById('cam-photo-preview').src = pendingCameraBase64;
-        document.getElementById('cam-photo-preview').classList.remove('hidden');
-        document.getElementById('cam-photo-placeholder').classList.add('hidden');
-    };
-    reader.onerror = () => setStatus('Nie udało się odczytać zdjęcia', 3000);
-    reader.readAsDataURL(file);
+    if (files.some(file => !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ||
+        file.size > 5 * 1024 * 1024)) {
+        setStatus('Wybierz pliki PNG, JPEG lub WebP o rozmiarze do 5 MB każdy', 4000);
+        return;
+    }
+    try {
+        devicePhotos.push(...await Promise.all(files.map(readImageAsDataUrl)));
+        renderDevicePhotos();
+    } catch (error) {
+        console.error('Nie udało się wczytać zdjęć:', error);
+        setStatus(error.message, 4000);
+    }
 });
 
 document.getElementById('cam-photo-clear').addEventListener('click', () => {
-    pendingCameraBase64 = null;
-    existingCameraBase64 = null;
-    document.getElementById('cam-photo-preview').classList.add('hidden');
-    document.getElementById('cam-photo-preview').src = '';
-    document.getElementById('cam-photo-placeholder').classList.remove('hidden');
+    devicePhotos = [];
+    renderDevicePhotos();
     document.getElementById('cam-photo-input').value = '';
 });
 

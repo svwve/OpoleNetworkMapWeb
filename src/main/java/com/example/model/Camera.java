@@ -11,6 +11,8 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Max;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "cameras")
@@ -39,6 +41,12 @@ public class Camera {
             regexp = "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$")
     @Column(name = "photo_base64", columnDefinition = "TEXT")
     private String photoBase64;
+
+    @ElementCollection
+    @CollectionTable(name = "camera_photos", joinColumns = @JoinColumn(name = "camera_id"))
+    @OrderColumn(name = "photo_order")
+    @Column(name = "photo_base64", columnDefinition = "TEXT", nullable = false)
+    private List<String> photos = new ArrayList<>();
 
     @NotNull
     @DecimalMin("-90.0")
@@ -100,6 +108,15 @@ public class Camera {
 
     public void setPhotoBase64(String photoBase64) {
         this.photoBase64 = photoBase64;
+    }
+
+    public List<String> getPhotos() {
+        return photos.isEmpty() && photoBase64 != null ? List.of(photoBase64) : photos;
+    }
+
+    public void setPhotos(List<String> photos) {
+        this.photos = photos == null ? new ArrayList<>() : new ArrayList<>(photos);
+        this.photoBase64 = this.photos.isEmpty() ? null : this.photos.get(0);
     }
 
     public Double getLat() {

@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Max;
+import java.util.List;
 
 public record CameraRequest(
         @NotNull @Positive Long projectId,
@@ -17,6 +18,10 @@ public record CameraRequest(
         @Size(max = 7_000_000)
         @Pattern(regexp = "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$")
         String photoBase64,
+        @Size(max = 20)
+        List<@NotNull @Size(max = 7_000_000)
+                @Pattern(regexp = "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$")
+                String> photos,
         @NotNull @DecimalMin("-90.0") @DecimalMax("90.0") Double lat,
         @NotNull @DecimalMin("-180.0") @DecimalMax("180.0") Double lng,
         Boolean isVisible,

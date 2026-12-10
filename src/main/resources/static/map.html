@@ -149,6 +149,11 @@
 
     <div id="status-bar" class="status-bar hidden"></div>
 
+    <div id="device-move-overlay" class="device-move-overlay hidden" role="status">
+        <span id="device-move-message">Przesuń znacznik urządzenia, a następnie zapisz albo anuluj.</span>
+        <button id="save-device-position" class="btn-primary" type="button">Zapisz pozycję</button>
+        <button id="cancel-device-position" class="btn-secondary" type="button">Anuluj</button>
+    </div>
 
     <div id="camera-dialog" class="dialog-overlay hidden">
         <div class="dialog glass-panel">
@@ -177,21 +182,16 @@
                 <div class="form-group">
                     <label id="device-photo-label">Zdjęcie kamery</label>
                     <div class="photo-area">
-                        <img id="cam-photo-preview" class="photo-preview hidden" alt="Podgląd zdjęcia kamery"
-                            tabindex="0" role="button" aria-haspopup="dialog">
-                        <div id="cam-photo-placeholder" class="photo-placeholder">
-                            <i class="fa-solid fa-image" style="font-size:1.5rem;margin-bottom:6px;"></i><br>Brak
-                            zdjęcia
-                        </div>
+                        <div id="cam-photo-gallery" class="photo-gallery"></div>
                         <div class="photo-buttons">
                             <label id="device-photo-upload-label" for="cam-photo-input" class="btn-secondary btn-sm"
                                 style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-                                <i class="fa-solid fa-upload"></i> Wybierz plik
+                                <i class="fa-solid fa-upload"></i> Dodaj zdjęcia
                             </label>
                             <input type="file" id="cam-photo-input" accept="image/png,image/jpeg,image/webp"
-                                class="hidden">
+                                class="hidden" multiple>
                             <button id="cam-photo-clear" class="btn-sm btn-danger-outline">
-                                <i class="fa-solid fa-xmark"></i> Usuń
+                                <i class="fa-solid fa-xmark"></i> Usuń wszystkie
                             </button>
                         </div>
                     </div>
@@ -200,6 +200,9 @@
                     <i class="fa-solid fa-location-dot"></i>
                     Lat: <strong id="cam-lat-display">—</strong> | Lng: <strong id="cam-lng-display">—</strong>
                 </div>
+                <button id="move-device-btn" class="btn-secondary move-device-btn admin-only hidden" type="button">
+                    <i class="fa-solid fa-arrows-up-down-left-right"></i> Przesuń na mapie
+                </button>
             </div>
             <div class="dialog-footer">
                 <button id="cam-save-btn" class="btn-primary">

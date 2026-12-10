@@ -104,6 +104,17 @@ class ApiSessionInterceptorTest {
         assertFalse(interceptor.preHandle(request, response, new Object()));
         verify(response).sendError(HttpServletResponse.SC_FORBIDDEN,
                 "Ta operacja wymaga uprawnień administratora.");
+
+        HttpServletRequest moveRequest = request("PATCH", "/api/map/cameras/1/position", "OPERATOR");
+        when(moveRequest.getHeader("Origin")).thenReturn("http://localhost:8080");
+        when(moveRequest.getScheme()).thenReturn("http");
+        when(moveRequest.getServerName()).thenReturn("localhost");
+        when(moveRequest.getServerPort()).thenReturn(8080);
+        HttpServletResponse moveResponse = mock(HttpServletResponse.class);
+
+        assertFalse(interceptor.preHandle(moveRequest, moveResponse, new Object()));
+        verify(moveResponse).sendError(HttpServletResponse.SC_FORBIDDEN,
+                "Ta operacja wymaga uprawnień administratora.");
     }
 
     @Test

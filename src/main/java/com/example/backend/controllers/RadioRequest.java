@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Max;
+import java.util.List;
 
 public record RadioRequest(
         @NotNull @Positive Long projectId,
@@ -18,6 +19,10 @@ public record RadioRequest(
         @Size(max = 7_000_000)
         @Pattern(regexp = "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$")
         String photoBase64,
+        @Size(max = 20)
+        List<@NotNull @Size(max = 7_000_000)
+                @Pattern(regexp = "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$")
+                String> photos,
         @JsonAlias("latitude")
         @NotNull @DecimalMin("-90.0") @DecimalMax("90.0") Double lat,
         @JsonAlias("longitude")

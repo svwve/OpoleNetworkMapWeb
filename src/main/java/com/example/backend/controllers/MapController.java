@@ -71,7 +71,7 @@ public class MapController {
         camera.setLat(request.lat());
         camera.setLng(request.lng());
         camera.setDescription(request.description());
-        camera.setPhotoBase64(request.photoBase64());
+        camera.setPhotos(resolvePhotos(request.photos(), request.photoBase64()));
         camera.setIsVisible(request.isVisible() == null || request.isVisible());
         if (request.iconSize() != null) camera.setIconSize(request.iconSize());
         return ResponseEntity.ok(cameraRepository.save(camera));
@@ -88,10 +88,20 @@ public class MapController {
             camera.setLng(request.lng());
             camera.setName(request.name().trim());
             camera.setDescription(request.description());
-            camera.setPhotoBase64(request.photoBase64());
+            camera.setPhotos(resolvePhotos(request.photos(), request.photoBase64()));
             camera.setProjectId(request.projectId());
             camera.setIsVisible(request.isVisible() == null || request.isVisible());
             if (request.iconSize() != null) camera.setIconSize(request.iconSize());
+            return ResponseEntity.ok(cameraRepository.save(camera));
+        }).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PatchMapping("/cameras/{id}/position")
+    public ResponseEntity<?> updateCameraPosition(@PathVariable @Positive Long id,
+                                                   @Valid @RequestBody DevicePositionRequest request) {
+        return cameraRepository.findById(id).map(camera -> {
+            camera.setLat(request.lat());
+            camera.setLng(request.lng());
             return ResponseEntity.ok(cameraRepository.save(camera));
         }).orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -143,7 +153,7 @@ public class MapController {
         radio.setLat(request.lat());
         radio.setLng(request.lng());
         radio.setDescription(request.description());
-        radio.setPhotoBase64(request.photoBase64());
+        radio.setPhotos(resolvePhotos(request.photos(), request.photoBase64()));
         radio.setIsVisible(request.isVisible() == null || request.isVisible());
         if (request.iconSize() != null) radio.setIconSize(request.iconSize());
         return ResponseEntity.ok(radioRepository.save(radio));
@@ -160,10 +170,20 @@ public class MapController {
             radio.setLng(request.lng());
             radio.setName(request.name().trim());
             radio.setDescription(request.description());
-            radio.setPhotoBase64(request.photoBase64());
+            radio.setPhotos(resolvePhotos(request.photos(), request.photoBase64()));
             radio.setProjectId(request.projectId());
             radio.setIsVisible(request.isVisible() == null || request.isVisible());
             if (request.iconSize() != null) radio.setIconSize(request.iconSize());
+            return ResponseEntity.ok(radioRepository.save(radio));
+        }).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PatchMapping("/radios/{id}/position")
+    public ResponseEntity<?> updateRadioPosition(@PathVariable @Positive Long id,
+                                                  @Valid @RequestBody DevicePositionRequest request) {
+        return radioRepository.findById(id).map(radio -> {
+            radio.setLat(request.lat());
+            radio.setLng(request.lng());
             return ResponseEntity.ok(radioRepository.save(radio));
         }).orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -277,6 +297,13 @@ public class MapController {
         } catch (IOException exception) {
             return false;
         }
+    }
+
+    private List<String> resolvePhotos(List<String> photos, String legacyPhoto) {
+        if (photos != null) {
+            return photos;
+        }
+        return legacyPhoto == null ? List.of() : List.of(legacyPhoto);
     }
 
     @DeleteMapping("/fibers/{id}")
