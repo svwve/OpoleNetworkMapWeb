@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Opole Network Map - Mapa</title>
-    <meta name="description" content="Interaktywna mapa sieci kamer i światłowodów dla projektu Opole Network Map">
+    <title>Opole Network Map — Mapa</title>
+    <meta name="description" content="Interaktywna mapa sieci kamer, radiów i światłowodów dla projektu Opole Network Map">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/map.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -16,269 +16,372 @@
 
 <body class="map-body">
 
-    <header class="map-topbar glass-panel">
+    <header class="map-topbar">
         <div class="topbar-left">
-            <button id="sidebar-toggle" class="icon-btn" title="Panel boczny">
-                <i class="fa-solid fa-bars"></i>
+            <button id="sidebar-toggle" class="icon-btn" type="button" title="Zwiń lub rozwiń panel boczny" aria-label="Przełącz panel boczny">
+                <i class="fa-solid fa-bars" aria-hidden="true"></i>
             </button>
-            <span class="nav-brand">Opole Network Map</span>
-            <span class="project-badge" id="project-name-display"></span>
+            <a class="nav-brand" href="projects.html">
+                <span class="brand-icon"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i></span>
+                <span class="brand-title">Opole Network Map</span>
+            </a>
+            <span class="project-badge" id="project-name-display">Ładowanie…</span>
         </div>
         <div class="topbar-right">
             <span class="user-chip" id="user-chip"></span>
-            <a class="btn-secondary btn-sm" href="projects.html">Projekty</a>
-            <a class="btn-secondary btn-sm" href="settings.html">Zmień hasło</a>
-            <a class="icon-btn admin-only hidden" href="admin.html">Zarządzanie użytkownikami</a>
-            <button id="refresh-btn" class="icon-btn" title="Odśwież"> Odśwież mapę
-                <i class="fa-solid fa-sync"></i>
+            <button id="tutorial-btn" class="nav-btn nav-btn-tutorial" type="button" title="Otwórz interaktywny poradnik">
+                <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
+                <span>Poradnik</span>
             </button>
-            <button id="logout-btn" class="icon-btn" title="Wyloguj się"> Wyloguj się
-                <i class="fa-solid fa-right-from-bracket"></i>
+            <a id="nav-projects-link" class="nav-btn" href="projects.html">
+                <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
+                <span>Projekty</span>
+            </a>
+            <a id="nav-settings-link" class="nav-btn" href="settings.html">
+                <i class="fa-solid fa-key" aria-hidden="true"></i>
+                <span>Zmień hasło</span>
+            </a>
+            <a id="admin-link" class="nav-btn admin-only hidden" href="admin.html">
+                <i class="fa-solid fa-users-gear" aria-hidden="true"></i>
+                <span>Użytkownicy</span>
+            </a>
+            <button id="refresh-btn" class="nav-btn" type="button" title="Odśwież dane z serwera">
+                <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+                <span>Odśwież</span>
+            </button>
+            <button id="logout-btn" class="nav-btn nav-btn-danger" type="button" title="Wyloguj się">
+                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                <span>Wyloguj</span>
             </button>
         </div>
     </header>
 
-
     <div class="map-layout">
-
-
-        <aside id="sidebar" class="sidebar glass-panel">
-            <nav class="sidebar-nav">
-                <button class="tab-btn active" data-tab="cameras-tab">
-                    <i class="fa-solid fa-camera"></i> Kamery
+        <aside id="sidebar" class="sidebar">
+            <nav class="sidebar-nav" role="tablist" aria-label="Warstwy mapy">
+                <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="cameras-tab">
+                    <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                    <span>Kamery</span>
+                    <span class="tab-count" id="cameras-count">0</span>
                 </button>
-                <button class="tab-btn" data-tab="radios-tab">
-                    <i class="fa-solid fa-tower-broadcast"></i> Radia
+                <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="radios-tab">
+                    <i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i>
+                    <span>Radia</span>
+                    <span class="tab-count" id="radios-count">0</span>
                 </button>
-                <button class="tab-btn" data-tab="fibers-tab">
-                    <i class="fa-solid fa-network-wired"></i> Światłowody
+                <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="fibers-tab">
+                    <i class="fa-solid fa-network-wired" aria-hidden="true"></i>
+                    <span>Światłowody</span>
+                    <span class="tab-count" id="fibers-count">0</span>
                 </button>
             </nav>
-
 
             <div id="cameras-tab" class="tab-panel active">
                 <div class="panel-header">
                     <span class="panel-title">Kamery</span>
                     <div class="panel-actions">
-                        <button id="show-all-cameras" class="icon-btn" title="Pokaż wszystkie">
-                            <i class="fa-solid fa-eye"></i>
+                        <button id="show-all-cameras" class="icon-btn" type="button" title="Pokaż wszystkie kamery">
+                            <i class="fa-solid fa-eye" aria-hidden="true"></i>
                         </button>
-                        <button id="hide-all-cameras" class="icon-btn" title="Ukryj wszystkie">
-                            <i class="fa-solid fa-eye-slash"></i>
+                        <button id="hide-all-cameras" class="icon-btn" type="button" title="Ukryj wszystkie kamery">
+                            <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
-                <button id="btn-add-camera" class="tool-btn admin-only hidden">
-                    <i class="fa-solid fa-plus"></i> Dodaj kamerę
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input id="cameras-search" type="search" placeholder="Filtruj kamery…" autocomplete="off">
+                </div>
+                <button id="btn-add-camera" class="tool-btn admin-only hidden" type="button">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Dodaj kamerę
                 </button>
                 <div id="cameras-list" class="element-list"></div>
             </div>
-
 
             <div id="radios-tab" class="tab-panel">
                 <div class="panel-header">
                     <span class="panel-title">Radia</span>
                     <div class="panel-actions">
-                        <button id="show-all-radios" class="icon-btn" title="Pokaż wszystkie radia">
-                            <i class="fa-solid fa-eye"></i>
+                        <button id="show-all-radios" class="icon-btn" type="button" title="Pokaż wszystkie radia">
+                            <i class="fa-solid fa-eye" aria-hidden="true"></i>
                         </button>
-                        <button id="hide-all-radios" class="icon-btn" title="Ukryj wszystkie radia">
-                            <i class="fa-solid fa-eye-slash"></i>
+                        <button id="hide-all-radios" class="icon-btn" type="button" title="Ukryj wszystkie radia">
+                            <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
-                <button id="btn-add-radio" class="tool-btn admin-only hidden">
-                    <i class="fa-solid fa-tower-broadcast"></i> Dodaj radio
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input id="radios-search" type="search" placeholder="Filtruj radia…" autocomplete="off">
+                </div>
+                <button id="btn-add-radio" class="tool-btn tool-btn-radio admin-only hidden" type="button">
+                    <i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> Dodaj radio
                 </button>
                 <div id="radios-list" class="element-list"></div>
             </div>
-
 
             <div id="fibers-tab" class="tab-panel">
                 <div class="panel-header">
                     <span class="panel-title">Światłowody</span>
                     <div class="panel-actions">
-                        <button id="show-all-fibers" class="icon-btn" title="Pokaż wszystkie">
-                            <i class="fa-solid fa-eye"></i>
+                        <button id="show-all-fibers" class="icon-btn" type="button" title="Pokaż wszystkie światłowody">
+                            <i class="fa-solid fa-eye" aria-hidden="true"></i>
                         </button>
-                        <button id="hide-all-fibers" class="icon-btn" title="Ukryj wszystkie">
-                            <i class="fa-solid fa-eye-slash"></i>
+                        <button id="hide-all-fibers" class="icon-btn" type="button" title="Ukryj wszystkie światłowody">
+                            <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input id="fibers-search" type="search" placeholder="Filtruj światłowody…" autocomplete="off">
+                </div>
                 <div class="admin-only hidden" id="fiber-tools">
-                    <button id="btn-add-fiber" class="tool-btn">
-                        <i class="fa-solid fa-draw-polygon"></i> Rysuj nowy
+                    <button id="btn-add-fiber" class="tool-btn" type="button">
+                        <i class="fa-solid fa-draw-polygon" aria-hidden="true"></i> Rysuj nowy światłowód
                     </button>
-                    <button id="btn-append-fiber" class="tool-btn btn-outline">
-                        <i class="fa-solid fa-code-branch"></i> Przedłuż istniejący światłowód
+                    <button id="btn-append-fiber" class="tool-btn btn-outline" type="button">
+                        <i class="fa-solid fa-code-branch" aria-hidden="true"></i> Przedłuż od końca
                     </button>
-                    <button id="btn-edit-fiber" class="tool-btn btn-outline">
-                        <i class="fa-solid fa-pen"></i> Edytuj parametry
+                    <button id="btn-edit-fiber" class="tool-btn btn-outline" type="button">
+                        <i class="fa-solid fa-sliders" aria-hidden="true"></i> Edytuj parametry
                     </button>
-                    <button id="btn-vertex-delete" class="tool-btn btn-outline btn-danger-outline">
-                        <i class="fa-solid fa-circle-minus"></i> Usuń część światłowodu
+                    <button id="btn-vertex-delete" class="tool-btn btn-outline btn-danger-outline" type="button">
+                        <i class="fa-solid fa-circle-minus" aria-hidden="true"></i> Usuń wierzchołki
                     </button>
-                    <button id="btn-undo-fiber" class="tool-btn btn-outline">
-                        <i class="fa-solid fa-rotate-left"></i> Cofnij zmiany
+                    <button id="btn-undo-fiber" class="tool-btn btn-outline" type="button" disabled>
+                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Cofnij zmianę trasy
                     </button>
+
                     <div id="fiber-draw-controls" class="fiber-draw-controls hidden">
                         <p id="fiber-draw-instructions" class="fiber-draw-instructions"></p>
-                        <span id="fiber-draw-point-count" class="fiber-draw-point-count"></span>
+                        <div class="fiber-draw-meta">
+                            <span id="fiber-draw-point-count" class="fiber-draw-point-count"></span>
+                            <button id="btn-undo-draw-point" class="btn-inline-undo" type="button" disabled title="Cofnij ostatni punkt (Ctrl+Z)">
+                                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Cofnij punkt
+                            </button>
+                        </div>
                         <label id="fiber-draw-name-label" class="fiber-draw-name-label hidden" for="fiber-draw-name">
                             Nazwa światłowodu
-                            <input id="fiber-draw-name" type="text" maxlength="255"
-                                placeholder="Np. Magistrala północna">
+                            <input id="fiber-draw-name" type="text" maxlength="255" placeholder="Np. Magistrala północna">
                         </label>
-                        <button id="btn-finish-fiber-drawing" class="tool-btn fiber-finish-btn" type="button">
-                            <i class="fa-solid fa-check"></i> Zakończ i zapisz
-                        </button>
-                        <button id="btn-cancel-fiber-drawing" class="tool-btn btn-outline" type="button">
-                            <i class="fa-solid fa-xmark"></i> Anuluj
-                        </button>
+                        <div id="fiber-draw-style-row" class="fiber-draw-style-row hidden">
+                            <label class="fiber-draw-mini-field" for="fiber-draw-color">
+                                Kolor
+                                <input id="fiber-draw-color" type="color" value="#2563eb">
+                            </label>
+                            <label class="fiber-draw-mini-field fiber-draw-mini-grow" for="fiber-draw-thickness">
+                                <span>Grubość: <strong id="fiber-draw-thickness-value">3 px</strong></span>
+                                <input id="fiber-draw-thickness" type="range" min="1" max="12" step="1" value="3">
+                            </label>
+                        </div>
+                        <div class="fiber-draw-btn-row">
+                            <button id="btn-finish-fiber-drawing" class="tool-btn fiber-finish-btn" type="button">
+                                <i class="fa-solid fa-check" aria-hidden="true"></i> Zakończ i zapisz
+                            </button>
+                            <button id="btn-cancel-fiber-drawing" class="tool-btn btn-outline" type="button">
+                                <i class="fa-solid fa-xmark" aria-hidden="true"></i> Anuluj
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <div id="fibers-list" class="element-list"></div>
             </div>
         </aside>
 
+        <div class="map-stage">
+            <div id="map"></div>
 
-        <div id="map"></div>
+            <div id="mode-banner" class="mode-banner hidden" role="status" aria-live="polite">
+                <div class="mode-banner-info">
+                    <span id="mode-banner-icon" class="mode-banner-icon">
+                        <i class="fa-solid fa-crosshairs" aria-hidden="true"></i>
+                    </span>
+                    <div class="mode-banner-text">
+                        <strong id="mode-banner-title">Aktywny tryb</strong>
+                        <span id="mode-banner-desc"></span>
+                    </div>
+                </div>
+                <div id="mode-banner-actions" class="mode-banner-actions"></div>
+                <button id="mode-banner-cancel" class="mode-cancel-btn" type="button" title="Anuluj aktywny tryb (Escape)">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    <span>Anuluj</span>
+                    <kbd>Esc</kbd>
+                </button>
+            </div>
+
+            <div id="status-bar" class="status-bar hidden" role="status" aria-live="polite"></div>
+        </div>
     </div>
 
-
-    <div id="status-bar" class="status-bar hidden"></div>
-
-    <div id="device-move-overlay" class="device-move-overlay hidden" role="status">
-        <span id="device-move-message">Przesuń znacznik urządzenia, a następnie zapisz albo anuluj.</span>
-        <button id="save-device-position" class="btn-primary" type="button">Zapisz pozycję</button>
-        <button id="cancel-device-position" class="btn-secondary" type="button">Anuluj</button>
-    </div>
-
-    <div id="camera-dialog" class="dialog-overlay hidden">
-        <div class="dialog glass-panel">
+    <div id="camera-dialog" class="dialog-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="camera-dialog-title">
+        <div class="dialog">
             <div class="dialog-header">
-                <h2 id="camera-dialog-title">Szczegóły kamery</h2>
-                <button class="icon-btn dialog-close" id="close-camera-dialog">
-                    <i class="fa-solid fa-xmark"></i>
+                <div class="dialog-title-wrap">
+                    <span id="device-dialog-badge" class="dialog-type-badge camera">
+                        <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                    </span>
+                    <h2 id="camera-dialog-title">Szczegóły kamery</h2>
+                </div>
+                <button class="icon-btn dialog-close" id="close-camera-dialog" type="button" aria-label="Zamknij okno">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
             </div>
             <div class="dialog-body">
                 <div class="form-group">
-                    <label id="device-name-label" for="cam-name">Nazwa</label>
+                    <label id="device-name-label" for="cam-name">Nazwa kamery</label>
                     <input type="text" id="cam-name" required maxlength="255" placeholder="Nazwa kamery">
                 </div>
                 <div class="form-group">
-                    <label id="device-description-label" for="cam-desc">Opis</label>
-                    <textarea id="cam-desc" rows="3" maxlength="2000" placeholder="Opis / lokalizacja..."></textarea>
+                    <label id="device-description-label" for="cam-desc">Opis kamery</label>
+                    <textarea id="cam-desc" rows="3" maxlength="2000" placeholder="Opis / lokalizacja…"></textarea>
                 </div>
                 <div class="form-group">
-                    <label id="device-size-label" for="device-size">Rozmiar ikony (px)</label>
+                    <div class="label-row">
+                        <label id="device-size-label" for="device-size">Rozmiar ikony na mapie</label>
+                        <output id="device-size-value" class="value-pill" for="device-size">26 px</output>
+                    </div>
                     <div class="size-control">
+                        <span class="range-bound">12</span>
                         <input id="device-size" type="range" min="12" max="64" step="1" value="26">
-                        <output id="device-size-value" for="device-size">26 px</output>
+                        <span class="range-bound">64</span>
+                        <div class="device-size-preview-wrap" title="Podgląd proporcji ikony">
+                            <div id="device-size-preview" class="device-size-preview">
+                                <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label id="device-photo-label">Zdjęcie kamery</label>
+                    <div class="label-row">
+                        <label id="device-photo-label">Zdjęcia kamery</label>
+                        <span id="device-photo-counter" class="value-pill">0 / 20</span>
+                    </div>
                     <div class="photo-area">
                         <div id="cam-photo-gallery" class="photo-gallery"></div>
                         <div class="photo-buttons">
-                            <label id="device-photo-upload-label" for="cam-photo-input" class="btn-secondary btn-sm"
-                                style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-                                <i class="fa-solid fa-upload"></i> Dodaj zdjęcia
+                            <label id="device-photo-upload-label" for="cam-photo-input" class="btn-secondary btn-sm file-upload-label">
+                                <i class="fa-solid fa-upload" aria-hidden="true"></i> Dodaj zdjęcia
                             </label>
-                            <input type="file" id="cam-photo-input" accept="image/png,image/jpeg,image/webp"
-                                class="hidden" multiple>
-                            <button id="cam-photo-clear" class="btn-sm btn-danger-outline">
-                                <i class="fa-solid fa-xmark"></i> Usuń wszystkie
+                            <input type="file" id="cam-photo-input" accept="image/png,image/jpeg,image/webp" class="hidden" multiple>
+                            <button id="cam-photo-clear" class="btn-sm btn-danger-outline" type="button">
+                                <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Usuń wszystkie
                             </button>
                         </div>
                     </div>
                 </div>
-                <div class="form-group coord-display">
-                    <i class="fa-solid fa-location-dot"></i>
-                    Lat: <strong id="cam-lat-display">—</strong> | Lng: <strong id="cam-lng-display">—</strong>
+                <div class="location-bar">
+                    <div class="coord-display">
+                        <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                        <span>Lat: <strong id="cam-lat-display">—</strong></span>
+                        <span class="coord-sep">·</span>
+                        <span>Lng: <strong id="cam-lng-display">—</strong></span>
+                    </div>
+                    <button id="move-device-btn" class="btn-secondary btn-sm admin-only hidden" type="button">
+                        <i class="fa-solid fa-arrows-up-down-left-right" aria-hidden="true"></i> Przesuń na mapie
+                    </button>
                 </div>
-                <button id="move-device-btn" class="btn-secondary move-device-btn admin-only hidden" type="button">
-                    <i class="fa-solid fa-arrows-up-down-left-right"></i> Przesuń na mapie
-                </button>
             </div>
             <div class="dialog-footer">
-                <button id="cam-save-btn" class="btn-primary">
-                    <i class="fa-solid fa-floppy-disk"></i> Zapisz
+                <button id="cam-delete-btn" class="btn-danger admin-only hidden" type="button">
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i> Usuń kamerę
                 </button>
-                <button id="cam-delete-btn" class="btn-danger admin-only hidden">
-                    <i class="fa-solid fa-trash"></i> Usuń kamerę
-                </button>
-                <button id="close-camera-dialog-2" class="btn-secondary">
-                    <i class="fa-solid fa-ban"></i> Anuluj
-                </button>
+                <div class="dialog-footer-right">
+                    <button id="close-camera-dialog-2" class="btn-secondary" type="button">Anuluj</button>
+                    <button id="cam-save-btn" class="btn-primary" type="button">
+                        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 
     <div id="photo-lightbox" class="photo-lightbox hidden" role="dialog" aria-modal="true"
         aria-label="Powiększone zdjęcie" tabindex="-1">
-        <button id="photo-lightbox-close" class="photo-lightbox-close" type="button"
-            aria-label="Zamknij powiększone zdjęcie">
-            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        <div class="photo-lightbox-topbar">
+            <span id="photo-lightbox-counter" class="photo-lightbox-counter">1 / 1</span>
+            <button id="photo-lightbox-close" class="photo-lightbox-close" type="button"
+                aria-label="Zamknij powiększone zdjęcie">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <button id="photo-lightbox-prev" class="photo-lightbox-nav prev hidden" type="button" aria-label="Poprzednie zdjęcie">
+            <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
         </button>
         <img id="photo-lightbox-image" class="photo-lightbox-image" alt="">
+        <button id="photo-lightbox-next" class="photo-lightbox-nav next hidden" type="button" aria-label="Następne zdjęcie">
+            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+        </button>
     </div>
 
-
-    <div id="fiber-dialog" class="dialog-overlay hidden">
-        <div class="dialog glass-panel">
+    <div id="fiber-dialog" class="dialog-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="fiber-dialog-title">
+        <div class="dialog">
             <div class="dialog-header">
-                <h2>Edytuj światłowód</h2>
-                <button class="icon-btn dialog-close" id="close-fiber-dialog">
-                    <i class="fa-solid fa-xmark"></i>
+                <div class="dialog-title-wrap">
+                    <span class="dialog-type-badge fiber">
+                        <i class="fa-solid fa-network-wired" aria-hidden="true"></i>
+                    </span>
+                    <h2 id="fiber-dialog-title">Edytuj światłowód</h2>
+                </div>
+                <button class="icon-btn dialog-close" id="close-fiber-dialog" type="button" aria-label="Zamknij okno">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
             </div>
             <div class="dialog-body">
                 <div class="form-group">
-                    <label for="fiber-name">Nazwa</label>
-                    <input type="text" id="fiber-name" required maxlength="255" placeholder="Nazwa trasy">
+                    <label for="fiber-name">Nazwa trasy</label>
+                    <input type="text" id="fiber-name" required maxlength="255" placeholder="Nazwa trasy światłowodu">
                 </div>
                 <div class="form-group">
-                    <label for="fiber-color">Kolor (HEX)</label>
+                    <label for="fiber-color">Kolor linii (HEX)</label>
                     <div class="color-row">
-                        <input type="color" id="fiber-color-picker" value="#0000FF">
-                        <input type="text" id="fiber-color" placeholder="#0000FF" maxlength="7">
+                        <input type="color" id="fiber-color-picker" value="#2563eb">
+                        <input type="text" id="fiber-color" placeholder="#2563eb" maxlength="7">
+                    </div>
+                    <div class="color-swatches" id="fiber-color-swatches" aria-label="Szybki wybór koloru">
+                        <button type="button" class="color-swatch" data-color="#2563eb" style="background:#2563eb" title="Niebieski"></button>
+                        <button type="button" class="color-swatch" data-color="#06b6d4" style="background:#06b6d4" title="Cyjan"></button>
+                        <button type="button" class="color-swatch" data-color="#10b981" style="background:#10b981" title="Zielony"></button>
+                        <button type="button" class="color-swatch" data-color="#f59e0b" style="background:#f59e0b" title="Bursztynowy"></button>
+                        <button type="button" class="color-swatch" data-color="#f97316" style="background:#f97316" title="Pomarańczowy"></button>
+                        <button type="button" class="color-swatch" data-color="#ef4444" style="background:#ef4444" title="Czerwony"></button>
+                        <button type="button" class="color-swatch" data-color="#8b5cf6" style="background:#8b5cf6" title="Fioletowy"></button>
+                        <button type="button" class="color-swatch" data-color="#ec4899" style="background:#ec4899" title="Różowy"></button>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="fiber-thickness">Grubość linii (px)</label>
-                    <input type="number" id="fiber-thickness" value="3" min="1" max="12">
+                    <div class="label-row">
+                        <label for="fiber-thickness">Grubość linii</label>
+                        <output id="fiber-thickness-value" class="value-pill" for="fiber-thickness">3 px</output>
+                    </div>
+                    <div class="size-control">
+                        <span class="range-bound">1</span>
+                        <input type="range" id="fiber-thickness" value="3" min="1" max="12" step="1">
+                        <span class="range-bound">12</span>
+                    </div>
+                    <div class="fiber-thickness-preview">
+                        <div id="fiber-thickness-line" class="fiber-thickness-line"></div>
+                    </div>
                 </div>
             </div>
             <div class="dialog-footer">
-                <button id="fiber-save-btn" class="btn-primary">
-                    <i class="fa-solid fa-floppy-disk"></i> Zapisz
+                <button id="fiber-delete-btn" class="btn-danger admin-only hidden" type="button">
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i> Usuń światłowód
                 </button>
-                <button id="fiber-delete-btn" class="btn-danger admin-only hidden">
-                    <i class="fa-solid fa-trash"></i> Usuń światłowód
-                </button>
-                <button id="close-fiber-dialog-2" class="btn-secondary">
-                    <i class="fa-solid fa-ban"></i> Anuluj
-                </button>
+                <div class="dialog-footer-right">
+                    <button id="close-fiber-dialog-2" class="btn-secondary" type="button">Anuluj</button>
+                    <button id="fiber-save-btn" class="btn-primary" type="button">
+                        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz
+                    </button>
+                </div>
             </div>
         </div>
-    </div>
-
-
-    <div id="fiber-select-overlay" class="status-bar hidden" style="background:rgba(234,179,8,0.9);color:#1a1a1a;">
-        <i class="fa-solid fa-hand-pointer"></i>
-        <span id="fiber-select-msg">Kliknij na światłowód, aby go wybrać</span>
-        <button id="cancel-fiber-select" class="btn-sm btn-secondary" style="margin-left:12px;">
-            <i class="fa-solid fa-xmark"></i> Anuluj
-        </button>
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="js/app.js"></script>
     <script src="js/map.js"></script>
+    <script src="js/tutorial.js"></script>
 </body>
 
 </html>

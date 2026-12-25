@@ -3,30 +3,79 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Opole Network Map - Administrator</title>
+    <title>Opole Network Map — Panel administratora</title>
     <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+        crossorigin="anonymous" referrerpolicy="no-referrer">
 </head>
 <body class="dashboard-bg">
-    <nav class="navbar glass-panel">
-        <div class="nav-brand">Opole Network Map — administracja</div>
+    <header class="app-navbar">
+        <div class="nav-left">
+            <a class="nav-brand" href="projects.html">
+                <span class="brand-icon"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i></span>
+                <span class="brand-title">Opole Network Map</span>
+            </a>
+            <span class="section-pill section-pill-admin">Administracja</span>
+        </div>
         <div class="nav-user">
-            <a class="btn-secondary btn-sm" href="projects.html">Powrót do projektów</a>
-            <a class="btn-secondary btn-sm" href="settings.html">Zmień hasło</a>
-            <button id="logout-btn" class="btn-secondary btn-sm">Wyloguj</button>
+            <span id="user-greeting" class="user-chip">Ładowanie…</span>
+            <button id="tutorial-btn" class="nav-btn nav-btn-tutorial" type="button" title="Otwórz interaktywny poradnik">
+                <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
+                <span>Poradnik</span>
+            </button>
+            <a id="back-to-map-link" class="nav-btn hidden" href="map.html">
+                <i class="fa-solid fa-map" aria-hidden="true"></i>
+                <span>Mapa</span>
+            </a>
+            <a class="nav-btn" href="projects.html">
+                <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
+                <span>Projekty</span>
+            </a>
+            <a id="nav-settings-link" class="nav-btn" href="settings.html">
+                <i class="fa-solid fa-key" aria-hidden="true"></i>
+                <span>Zmień hasło</span>
+            </a>
+            <button id="logout-btn" class="nav-btn nav-btn-danger" type="button">
+                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                <span>Wyloguj</span>
+            </button>
         </div>
-    </nav>
+    </header>
+
     <main class="container">
-        <h2>Użytkownicy oczekujący na zatwierdzenie</h2>
-        <div id="pending-users" class="projects-grid" aria-live="polite">
-            <div class="loading">Ładowanie użytkowników...</div>
-        </div>
-        <h2>Aktywni użytkownicy</h2>
-        <div id="active-users" class="projects-grid" aria-live="polite">
-            <div class="loading">Ładowanie użytkowników...</div>
-        </div>
         <div id="admin-error" class="alert hidden" role="alert"></div>
+        <div id="admin-success" class="alert alert-success hidden" role="status"></div>
+
+        <section class="admin-section">
+            <div class="section-heading">
+                <div>
+                    <h2><i class="fa-solid fa-user-clock" aria-hidden="true"></i> Oczekujący na zatwierdzenie</h2>
+                    <p class="page-subtitle">Nowo zarejestrowane konta wymagają akceptacji przed pierwszym logowaniem.</p>
+                </div>
+                <span id="pending-count" class="count-pill">0</span>
+            </div>
+            <div id="pending-users" class="projects-grid" aria-live="polite">
+                <div class="loading">Ładowanie użytkowników…</div>
+            </div>
+        </section>
+
+        <section class="admin-section">
+            <div class="section-heading">
+                <div>
+                    <h2><i class="fa-solid fa-users-gear" aria-hidden="true"></i> Aktywni użytkownicy</h2>
+                    <p class="page-subtitle">Zarządzaj uprawnieniami użytkowników (Operator lub Administrator).</p>
+                </div>
+                <span id="active-count" class="count-pill">0</span>
+            </div>
+            <div id="active-users" class="projects-grid" aria-live="polite">
+                <div class="loading">Ładowanie użytkowników…</div>
+            </div>
+        </section>
     </main>
+
     <script src="js/app.js"></script>
     <script src="js/admin.js"></script>
+    <script src="js/tutorial.js"></script>
 </body>
 </html>

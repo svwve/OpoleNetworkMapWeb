@@ -5,6 +5,8 @@ import com.example.model.Project;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpSession;
@@ -13,6 +15,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/projects")
+@Validated
 public class ProjectController {
 
     private final ProjectService projectService;
@@ -28,7 +31,7 @@ public class ProjectController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Project> getProjectById(@PathVariable Long id) {
+    public ResponseEntity<Project> getProjectById(@PathVariable @Positive Long id) {
         return projectService.getProjectById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -37,29 +40,29 @@ public class ProjectController {
     @PostMapping("/initialize")
     public ResponseEntity<?> initializeDefaultProject(HttpSession session) {
         Object sessionUserId = session.getAttribute("userId");
-        if (!(sessionUserId instanceof Integer userId)) {
+        if (!(sessionUserId instanceof Number userId)) {
             return ResponseEntity.status(401).body(Map.of("error", "Zaloguj się ponownie."));
         }
-        return ResponseEntity.ok(projectService.getOrCreateDefaultProject(userId));
+        return ResponseEntity.ok(projectService.getOrCreateDefaultProject(userId.intValue()));
     }
 
     @PostMapping
     public ResponseEntity<?> createProject(@Valid @RequestBody ProjectRequest request, HttpSession session) {
         Object sessionUserId = session.getAttribute("userId");
-        if (!(sessionUserId instanceof Integer userId)) {
+        if (!(sessionUserId instanceof Number userId)) {
             return ResponseEntity.status(401).body(Map.of("error", "Zaloguj się ponownie."));
         }
 
-        Project newProject = projectService.createProject(request.name().trim(), userId);
+        Project newProject = projectService.createProject(request.name().trim(), userId.intValue());
         if (newProject != null) {
             return ResponseEntity.ok(newProject);
         } else {
-            return ResponseEntity.internalServerError().body(Map.of("message", "Błąd podczas tworzenia projektu"));
+            return ResponseEntity.internalServerError().body(Map.of("error", "Błąd podczas tworzenia projektu."));
         }
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateProject(@PathVariable Long id, @Valid @RequestBody ProjectRequest request) {
+    public ResponseEntity<?> updateProject(@PathVariable @Positive Long id, @Valid @RequestBody ProjectRequest request) {
         Project updatedProject = projectService.updateProject(id, request.name().trim(), null);
         if (updatedProject != null) {
             return ResponseEntity.ok(updatedProject);
@@ -69,7 +72,7 @@ public class ProjectController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteProject(@PathVariable Long id) {
+    public ResponseEntity<?> deleteProject(@PathVariable @Positive Long id) {
         if (projectService.deleteProject(id)) {
             return ResponseEntity.ok(Map.of("success", true));
         } else {

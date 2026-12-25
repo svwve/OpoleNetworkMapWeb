@@ -2,6 +2,8 @@ package com.example.model;
 
 import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -42,7 +44,8 @@ public class Camera {
     @Column(name = "photo_base64", columnDefinition = "TEXT")
     private String photoBase64;
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
     @CollectionTable(name = "camera_photos", joinColumns = @JoinColumn(name = "camera_id"))
     @OrderColumn(name = "photo_order")
     @Column(name = "photo_base64", columnDefinition = "TEXT", nullable = false)
@@ -115,7 +118,14 @@ public class Camera {
     }
 
     public void setPhotos(List<String> photos) {
-        this.photos = photos == null ? new ArrayList<>() : new ArrayList<>(photos);
+        if (this.photos == null) {
+            this.photos = new ArrayList<>();
+        } else {
+            this.photos.clear();
+        }
+        if (photos != null) {
+            this.photos.addAll(photos);
+        }
         this.photoBase64 = this.photos.isEmpty() ? null : this.photos.get(0);
     }
 

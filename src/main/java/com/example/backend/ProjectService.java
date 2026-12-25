@@ -1,9 +1,14 @@
 package com.example.backend;
 
 import com.example.model.Project;
+import com.example.repository.CameraRepository;
+import com.example.repository.FiberRepository;
 import com.example.repository.ProjectRepository;
+import com.example.repository.RadioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -12,14 +17,27 @@ import java.util.Optional;
 public class ProjectService {
 
     private final ProjectRepository projectRepository;
+    private final CameraRepository cameraRepository;
+    private final RadioRepository radioRepository;
+    private final FiberRepository fiberRepository;
+
+    public ProjectService(ProjectRepository projectRepository) {
+        this(projectRepository, null, null, null);
+    }
 
     @Autowired
-    public ProjectService(ProjectRepository projectRepository) {
+    public ProjectService(ProjectRepository projectRepository,
+                          CameraRepository cameraRepository,
+                          RadioRepository radioRepository,
+                          FiberRepository fiberRepository) {
         this.projectRepository = projectRepository;
+        this.cameraRepository = cameraRepository;
+        this.radioRepository = radioRepository;
+        this.fiberRepository = fiberRepository;
     }
 
     public List<Project> getProjects() {
-        return projectRepository.findAll();
+        return projectRepository.findAll(Sort.by(Sort.Direction.ASC, "id"));
     }
 
     public Optional<Project> getProjectById(Long id) {
@@ -55,8 +73,18 @@ public class ProjectService {
         }).orElse(null);
     }
 
+    @Transactional
     public boolean deleteProject(Long id) {
         if (projectRepository.existsById(id)) {
+            if (cameraRepository != null) {
+                cameraRepository.deleteAll(cameraRepository.findByProjectId(id));
+            }
+            if (radioRepository != null) {
+                radioRepository.deleteAll(radioRepository.findByProjectId(id));
+            }
+            if (fiberRepository != null) {
+                fiberRepository.deleteAll(fiberRepository.findByProjectId(id));
+            }
             projectRepository.deleteById(id);
             return true;
         }

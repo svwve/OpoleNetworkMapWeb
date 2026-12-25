@@ -5,6 +5,9 @@ import jakarta.persistence.CollectionTable;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -50,7 +53,8 @@ public class Radio {
     @Column(name = "photo_base64", columnDefinition = "TEXT")
     private String photoBase64;
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
     @CollectionTable(name = "radio_photos", joinColumns = @JoinColumn(name = "radio_id"))
     @OrderColumn(name = "photo_order")
     @Column(name = "photo_base64", columnDefinition = "TEXT", nullable = false)
@@ -123,7 +127,14 @@ public class Radio {
     }
 
     public void setPhotos(List<String> photos) {
-        this.photos = photos == null ? new ArrayList<>() : new ArrayList<>(photos);
+        if (this.photos == null) {
+            this.photos = new ArrayList<>();
+        } else {
+            this.photos.clear();
+        }
+        if (photos != null) {
+            this.photos.addAll(photos);
+        }
         this.photoBase64 = this.photos.isEmpty() ? null : this.photos.get(0);
     }
 

@@ -3,57 +3,88 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Opole Network Map - Projekty</title>
+    <title>Opole Network Map — Projekty</title>
     <meta name="description" content="Lista projektów sieciowych – Opole Network Map">
     <link rel="stylesheet" href="css/style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+        crossorigin="anonymous" referrerpolicy="no-referrer">
 </head>
 <body class="dashboard-bg">
-    <nav class="navbar glass-panel">
-        <div class="nav-brand">Opole Network Map</div>
+    <header class="app-navbar">
+        <div class="nav-left">
+            <a class="nav-brand" href="projects.html">
+                <span class="brand-icon"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i></span>
+                <span class="brand-title">Opole Network Map</span>
+            </a>
+            <span class="section-pill">Projekty</span>
+        </div>
         <div class="nav-user">
-            <span id="user-greeting">Witaj, Użytkowniku</span>
+            <span id="user-greeting" class="user-chip">Ładowanie…</span>
             <span id="role-badge" class="role-badge hidden"></span>
-            <a class="btn-secondary btn-sm" href="settings.html">Zmień hasło</a>
-            <a id="admin-link" class="btn-secondary btn-sm hidden" href="admin.html">Użytkownicy</a>
-            <button id="logout-btn" class="btn-secondary btn-sm">Wyloguj</button>
+            <button id="tutorial-btn" class="nav-btn nav-btn-tutorial" type="button" title="Otwórz interaktywny poradnik">
+                <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
+                <span>Poradnik</span>
+            </button>
+            <a id="nav-settings-link" class="nav-btn" href="settings.html">
+                <i class="fa-solid fa-key" aria-hidden="true"></i>
+                <span>Zmień hasło</span>
+            </a>
+            <a id="admin-link" class="nav-btn admin-only hidden" href="admin.html">
+                <i class="fa-solid fa-users-gear" aria-hidden="true"></i>
+                <span>Użytkownicy</span>
+            </a>
+            <button id="logout-btn" class="nav-btn nav-btn-danger" type="button">
+                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                <span>Wyloguj</span>
+            </button>
         </div>
-    </nav>
+    </header>
 
-    <div class="container">
+    <main class="container">
         <div class="header-action">
-            <h2>Projekty</h2>
-            <button id="new-project-btn" class="btn-primary admin-only hidden">+ Nowy Projekt</button>
+            <div>
+                <h2>Twoje projekty sieciowe</h2>
+                <p class="page-subtitle">Wybierz projekt, aby otworzyć interaktywną mapę kamer, radiów i światłowodów.</p>
+            </div>
+            <button id="new-project-btn" class="btn-primary admin-only hidden" type="button">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i> Nowy projekt
+            </button>
         </div>
 
-        <div id="new-project-form" class="glass-panel hidden mb-4">
-            <h3>Utwórz nowy projekt</h3>
+        <div id="projects-feedback" class="alert hidden" role="alert"></div>
+
+        <section id="new-project-form" class="glass-panel form-card hidden mb-4">
+            <h3><i class="fa-solid fa-folder-plus" aria-hidden="true"></i> Utwórz nowy projekt</h3>
             <div class="form-group row">
-                <input type="text" id="project-name" placeholder="Nazwa projektu" class="flex-grow">
-                <button id="save-project-btn" class="btn-success">Zapisz</button>
-                <button id="cancel-project-btn" class="btn-secondary">Anuluj</button>
+                <input type="text" id="project-name" maxlength="255" placeholder="Np. Opole — Centrum" class="flex-grow">
+                <button id="save-project-btn" class="btn-success" type="button">
+                    <i class="fa-solid fa-check" aria-hidden="true"></i> Zapisz
+                </button>
+                <button id="cancel-project-btn" class="btn-secondary" type="button">Anuluj</button>
             </div>
-        </div>
+        </section>
 
         <div class="projects-grid" id="projects-container">
-            <div class="loading">Ładowanie projektów...</div>
+            <div class="loading">Ładowanie projektów…</div>
         </div>
-    </div>
+    </main>
 
-
-    <div id="delete-project-modal" class="modal-overlay hidden">
+    <div id="delete-project-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="delete-project-title">
         <div class="modal-box glass-panel">
-            <h3>Usuń projekt</h3>
+            <h3 id="delete-project-title"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Usuń projekt</h3>
             <p id="delete-project-msg">Czy na pewno chcesz usunąć ten projekt? Tej operacji nie można cofnąć.</p>
             <div class="modal-actions">
-                <button id="confirm-delete-project" class="btn-danger-modal">Usuń</button>
-                <button id="cancel-delete-project" class="btn-secondary btn-sm">Anuluj</button>
+                <button id="cancel-delete-project" class="btn-secondary" type="button">Anuluj</button>
+                <button id="confirm-delete-project" class="btn-danger-modal" type="button">
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i> Usuń projekt
+                </button>
             </div>
         </div>
     </div>
 
     <script src="js/app.js"></script>
+    <script src="js/tutorial.js"></script>
     <script>
         apiFetch('/api/auth/session')
             .then(response => response.json())
@@ -66,10 +97,11 @@
                 }
                 localStorage.setItem('username', session.username);
                 localStorage.setItem('role', session.role);
-                document.getElementById('admin-link').classList.toggle('hidden', session.role !== 'ADMIN');
-                document.getElementById('user-greeting').textContent = `Witaj, ${session.username}`;
+                document.getElementById('user-greeting').innerHTML =
+                    `<i class="fa-solid fa-user" aria-hidden="true"></i> ${escapeHtml(session.username)}`;
                 const roleBadge = document.getElementById('role-badge');
                 roleBadge.textContent = session.role === 'ADMIN' ? 'Administrator' : 'Operator';
+                roleBadge.classList.toggle('is-admin', session.role === 'ADMIN');
                 roleBadge.classList.remove('hidden');
                 document.querySelectorAll('.admin-only').forEach(element => {
                     element.classList.toggle('hidden', session.role !== 'ADMIN');

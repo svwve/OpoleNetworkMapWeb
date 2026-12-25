@@ -3,32 +3,90 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Opole Network Map - Zmiana hasła</title>
+    <title>Opole Network Map — Zmiana hasła</title>
     <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+        crossorigin="anonymous" referrerpolicy="no-referrer">
 </head>
-<body class="auth-bg">
-    <main class="auth-container glass-panel">
-        <div class="auth-header">
-            <h1>Zmiana hasła</h1>
-            <p>Potwierdź obecne hasło, aby ustawić nowe.</p>
+<body class="dashboard-bg">
+    <header class="app-navbar">
+        <div class="nav-left">
+            <a class="nav-brand" href="projects.html">
+                <span class="brand-icon"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i></span>
+                <span class="brand-title">Opole Network Map</span>
+            </a>
+            <span class="section-pill">Ustawienia konta</span>
         </div>
-        <div id="password-change-error" class="alert hidden" role="alert"></div>
-        <div id="password-change-success" class="alert alert-success hidden" role="status"></div>
-        <form id="change-password-form">
-            <div class="form-group">
-                <label for="current-password">Obecne hasło</label>
-                <input type="password" id="current-password" required maxlength="72" autocomplete="current-password">
-            </div>
-            <div class="form-group">
-                <label for="new-password">Nowe hasło (minimum 8 znaków)</label>
-                <input type="password" id="new-password" required minlength="8" maxlength="72" autocomplete="new-password">
-            </div>
-            <button type="submit" class="btn-primary">Zmień hasło</button>
-        </form>
-        <div class="auth-switch">
-            <a href="projects.html">Wróć do projektów</a>
+        <div class="nav-user">
+            <span id="user-greeting" class="user-chip">Ładowanie…</span>
+            <button id="tutorial-btn" class="nav-btn nav-btn-tutorial" type="button" title="Otwórz interaktywny poradnik">
+                <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
+                <span>Poradnik</span>
+            </button>
+            <a id="back-to-map-link" class="nav-btn hidden" href="map.html">
+                <i class="fa-solid fa-map" aria-hidden="true"></i>
+                <span>Mapa</span>
+            </a>
+            <a class="nav-btn" href="projects.html">
+                <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
+                <span>Projekty</span>
+            </a>
+            <a id="admin-link" class="nav-btn admin-only hidden" href="admin.html">
+                <i class="fa-solid fa-users-gear" aria-hidden="true"></i>
+                <span>Użytkownicy</span>
+            </a>
+            <button id="logout-btn" class="nav-btn nav-btn-danger" type="button">
+                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                <span>Wyloguj</span>
+            </button>
         </div>
+    </header>
+
+    <main class="container container-narrow">
+        <section class="glass-panel settings-card">
+            <div class="auth-header left">
+                <h1><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Zmiana hasła</h1>
+                <p>Potwierdź obecne hasło, aby ustawić nowe (minimum 8 znaków).</p>
+            </div>
+            <div id="password-change-error" class="alert hidden" role="alert"></div>
+            <div id="password-change-success" class="alert alert-success hidden" role="status"></div>
+            <form id="change-password-form">
+                <div class="form-group">
+                    <label for="current-password">Obecne hasło</label>
+                    <div class="input-with-icon">
+                        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                        <input type="password" id="current-password" required maxlength="72"
+                            autocomplete="current-password" placeholder="Wpisz obecne hasło">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="new-password">Nowe hasło (minimum 8 znaków)</label>
+                    <div class="input-with-icon">
+                        <i class="fa-solid fa-key" aria-hidden="true"></i>
+                        <input type="password" id="new-password" required minlength="8" maxlength="72"
+                            autocomplete="new-password" placeholder="Wpisz nowe hasło">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="confirm-password">Powtórz nowe hasło</label>
+                    <div class="input-with-icon">
+                        <i class="fa-solid fa-check-double" aria-hidden="true"></i>
+                        <input type="password" id="confirm-password" required minlength="8" maxlength="72"
+                            autocomplete="new-password" placeholder="Powtórz nowe hasło">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <a class="btn-secondary" href="projects.html">Wróć do projektów</a>
+                    <button type="submit" id="change-password-submit" class="btn-primary">
+                        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz nowe hasło
+                    </button>
+                </div>
+            </form>
+        </section>
     </main>
+
     <script src="js/app.js"></script>
+    <script src="js/tutorial.js"></script>
 </body>
 </html>

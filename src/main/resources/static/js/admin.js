@@ -1,15 +1,36 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const container = document.getElementById('pending-users');
     const activeContainer = document.getElementById('active-users');
+    const pendingCount = document.getElementById('pending-count');
+    const activeCount = document.getElementById('active-count');
     const error = document.getElementById('admin-error');
+    const success = document.getElementById('admin-success');
     let isMainAdmin = false;
 
-    function addDeleteControl(card, user) {
+    function clearMessages() {
+        error.classList.add('hidden');
+        success.classList.add('hidden');
+    }
+
+    function showAdminError(msg) {
+        error.textContent = msg;
+        error.classList.remove('hidden');
+        success.classList.add('hidden');
+    }
+
+    function showAdminSuccess(msg) {
+        success.textContent = msg;
+        success.classList.remove('hidden');
+        error.classList.add('hidden');
+    }
+
+    function addDeleteControl(actionsRow, user) {
         if (!isMainAdmin) return;
 
         const deleteUser = document.createElement('button');
-        deleteUser.className = 'btn-danger-modal';
-        deleteUser.textContent = 'Usuń konto';
+        deleteUser.type = 'button';
+        deleteUser.className = 'btn-delete-project';
+        deleteUser.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i> Usuń';
         deleteUser.disabled = user.username === 'admin';
         if (deleteUser.disabled) {
             deleteUser.title = 'Główne konto administratora nie może zostać usunięte.';
@@ -18,6 +39,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!window.confirm(`Czy na pewno chcesz usunąć konto „${user.username}”?`)) {
                 return;
             }
+            clearMessages();
             deleteUser.disabled = true;
             try {
                 const deletion = await apiFetch(`/api/admin/users/${encodeURIComponent(user.id)}`, {
@@ -28,17 +50,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                     throw new Error(result.error || `Nie udało się usunąć konta (HTTP ${deletion.status}).`);
                 }
                 await Promise.all([loadPendingUsers(), loadActiveUsers()]);
+                showAdminSuccess(`Konto „${user.username}” zostało usunięte.`);
             } catch (exception) {
-                error.textContent = exception.message;
-                error.classList.remove('hidden');
+                showAdminError(exception.message);
                 deleteUser.disabled = false;
             }
         });
-        card.appendChild(deleteUser);
+        actionsRow.appendChild(deleteUser);
     }
 
     async function loadPendingUsers() {
-        error.classList.add('hidden');
         container.replaceChildren();
         const response = await apiFetch('/api/users/pending');
         if (!response.ok) {
@@ -48,25 +69,40 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!Array.isArray(users)) {
             throw new Error('Serwer zwrócił nieprawidłową listę użytkowników.');
         }
+        if (pendingCount) pendingCount.textContent = String(users.length);
         if (users.length === 0) {
-            const emptyMessage = document.createElement('p');
-            emptyMessage.className = 'loading';
-            emptyMessage.textContent = 'Brak użytkowników oczekujących na zatwierdzenie.';
+            const emptyMessage = document.createElement('div');
+            emptyMessage.className = 'empty-state-card';
+            emptyMessage.innerHTML = '<i class="fa-regular fa-circle-check" aria-hidden="true"></i><p>Brak kont oczekujących na zatwierdzenie.</p>';
             container.appendChild(emptyMessage);
             return;
         }
 
         users.forEach(user => {
             const card = document.createElement('section');
-            card.className = 'project-card';
+            card.className = 'project-card user-card';
+
+            const head = document.createElement('div');
+            head.className = 'user-card-head';
             const username = document.createElement('h3');
             username.textContent = user.username;
+            const rolePill = document.createElement('span');
+            rolePill.className = `role-badge${user.role === 'ADMIN' ? ' is-admin' : ''}`;
+            rolePill.textContent = user.role === 'ADMIN' ? 'Administrator' : 'Operator';
+            head.append(username, rolePill);
+
             const requestedRole = document.createElement('p');
-            requestedRole.textContent = `Wnioskowana rola: ${user.role === 'ADMIN' ? 'Administrator' : 'Operator'}`;
+            requestedRole.textContent = 'Status: oczekuje na aktywację przez administratora';
+
+            const actions = document.createElement('div');
+            actions.className = 'project-card-actions';
+
             const approve = document.createElement('button');
-            approve.className = 'btn-success';
-            approve.textContent = 'Zatwierdź / Aktywuj';
+            approve.type = 'button';
+            approve.className = 'btn-success flex-grow';
+            approve.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> Zatwierdź';
             approve.addEventListener('click', async () => {
+                clearMessages();
                 approve.disabled = true;
                 try {
                     const approval = await apiFetch(`/api/users/${encodeURIComponent(user.id)}/approve`, {
@@ -75,15 +111,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                     if (!approval.ok) {
                         throw new Error(`Nie udało się aktywować konta (HTTP ${approval.status}).`);
                     }
-                    await loadPendingUsers();
+                    await Promise.all([loadPendingUsers(), loadActiveUsers()]);
+                    showAdminSuccess(`Konto „${user.username}” zostało zatwierdzone.`);
                 } catch (exception) {
-                    error.textContent = exception.message;
-                    error.classList.remove('hidden');
+                    showAdminError(exception.message);
                     approve.disabled = false;
                 }
             });
-            card.append(username, requestedRole, approve);
-            addDeleteControl(card, user);
+
+            actions.appendChild(approve);
+            addDeleteControl(actions, user);
+            card.append(head, requestedRole, actions);
             container.appendChild(card);
         });
     }
@@ -98,34 +136,52 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!Array.isArray(users)) {
             throw new Error('Serwer zwrócił nieprawidłową listę aktywnych użytkowników.');
         }
+        if (activeCount) activeCount.textContent = String(users.length);
         if (users.length === 0) {
-            const emptyMessage = document.createElement('p');
-            emptyMessage.className = 'loading';
-            emptyMessage.textContent = 'Brak aktywnych użytkowników.';
+            const emptyMessage = document.createElement('div');
+            emptyMessage.className = 'empty-state-card';
+            emptyMessage.innerHTML = '<i class="fa-regular fa-user" aria-hidden="true"></i><p>Brak aktywnych użytkowników.</p>';
             activeContainer.appendChild(emptyMessage);
             return;
         }
 
         users.forEach(user => {
             const card = document.createElement('section');
-            card.className = 'project-card';
+            card.className = 'project-card user-card';
+
+            const head = document.createElement('div');
+            head.className = 'user-card-head';
             const username = document.createElement('h3');
             username.textContent = user.username;
+            const rolePill = document.createElement('span');
+            rolePill.className = `role-badge${user.role === 'ADMIN' ? ' is-admin' : ''}`;
+            rolePill.textContent = user.role === 'ADMIN' ? 'Administrator' : 'Operator';
+            head.append(username, rolePill);
+
             const roleEditor = document.createElement('div');
-            roleEditor.className = 'form-group';
+            roleEditor.className = 'form-group role-editor-group';
+            const label = document.createElement('label');
+            label.textContent = 'Przypisana rola';
             const select = document.createElement('select');
             select.setAttribute('aria-label', `Rola użytkownika ${user.username}`);
             select.innerHTML = '<option value="USER">Operator</option><option value="ADMIN">Administrator</option>';
             select.value = user.role === 'ADMIN' ? 'ADMIN' : 'USER';
+            roleEditor.append(label, select);
+
+            const actions = document.createElement('div');
+            actions.className = 'project-card-actions';
+
             const saveRole = document.createElement('button');
-            saveRole.className = 'btn-primary';
-            saveRole.textContent = 'Zapisz rolę';
+            saveRole.type = 'button';
+            saveRole.className = 'btn-primary flex-grow';
+            saveRole.innerHTML = '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Zapisz rolę';
             if (user.username === 'admin') {
                 select.disabled = true;
                 saveRole.disabled = true;
                 saveRole.title = 'Rola głównego administratora nie może zostać zmieniona.';
             }
             saveRole.addEventListener('click', async () => {
+                clearMessages();
                 saveRole.disabled = true;
                 try {
                     const update = await apiFetch(`/api/admin/users/${encodeURIComponent(user.id)}/role`, {
@@ -138,15 +194,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                         throw new Error(result.error || `Nie udało się zmienić roli (HTTP ${update.status}).`);
                     }
                     await loadActiveUsers();
+                    showAdminSuccess(`Zaktualizowano rolę użytkownika „${user.username}”.`);
                 } catch (exception) {
-                    error.textContent = exception.message;
-                    error.classList.remove('hidden');
+                    showAdminError(exception.message);
                     saveRole.disabled = false;
                 }
             });
-            roleEditor.append(select, saveRole);
-            card.append(username, roleEditor);
-            addDeleteControl(card, user);
+
+            actions.appendChild(saveRole);
+            addDeleteControl(actions, user);
+            card.append(head, roleEditor, actions);
             activeContainer.appendChild(card);
         });
     }
@@ -155,14 +212,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         const response = await apiFetch('/api/auth/session');
         const session = await response.json();
         if (!response.ok || !session.success || session.role !== 'ADMIN') {
-            window.location.replace(session.success ? 'map.html' : 'index.html');
+            window.location.replace(session.success ? 'projects.html' : 'index.html');
             return;
         }
+        localStorage.setItem('username', session.username);
+        localStorage.setItem('role', session.role);
+        const greeting = document.getElementById('user-greeting');
+        if (greeting) {
+            greeting.innerHTML = `<i class="fa-solid fa-user-shield" aria-hidden="true"></i> ${escapeHtml(session.username)}`;
+        }
         isMainAdmin = session.username === 'admin';
-        await loadPendingUsers();
-        await loadActiveUsers();
+        await Promise.all([loadPendingUsers(), loadActiveUsers()]);
     } catch (exception) {
-        error.textContent = exception.message || 'Nie udało się załadować panelu administracyjnego.';
-        error.classList.remove('hidden');
+        showAdminError(exception.message || 'Nie udało się załadować panelu administracyjnego.');
     }
 });

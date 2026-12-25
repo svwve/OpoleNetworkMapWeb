@@ -16,6 +16,6 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(apiSessionInterceptor)
-                .addPathPatterns("/api/**", "/map.html", "/projects.html", "/admin.html");
+                .addPathPatterns("/api/**", "/map.html", "/projects.html", "/admin.html", "/settings.html");
     }
 }

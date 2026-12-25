@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -78,6 +79,8 @@ public class UserService {
     public List<User> getApprovedUsers() {
         return userRepository.findAll().stream()
                 .filter(User::isApproved)
+                .sorted(Comparator.comparing((User u) -> !"admin".equals(u.getUsername()))
+                        .thenComparing(User::getUsername, String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }
 
